@@ -1,6 +1,8 @@
 # Emberfall Duels — 60-card deck · 12 relics · chain-combo card duels
 
-[![make.fun bounty](https://img.shields.io/badge/make.fun-best--card--game-ff5c39)](https://make.fun/bounty/best-card-game-20261218-0000) [![entry by bexjeh](https://img.shields.io/badge/entry-by--bexjeh-2f80ed)](https://make.fun/bounty/best-card-game-20261218-0000) [![license MIT](https://img.shields.io/badge/license-MIT-3fb950)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![bounty](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![rank](https://make.fun/badge/best-card-game-20261218-0000/bexjeh/emberfall-duels-card-game-20261218/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
+[![reward](https://make.fun/badge/best-card-game-20261218-0000/bexjeh/emberfall-duels-card-game-20261218/reward.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 
 Emberfall Duels is a browser card battler about stringing same-suit plays into
 burning chains. Face an AI duelist across three acts, shape your deck from a
