@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMBERFALL: chain five cards and the sky falls on both boards. 720 card forms, 72 foes, 12 bosses, 48 relics, 36 events</title>
+<style>
+/* ============ EMBERFALL DUELS · single-file card battler ============ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --gold:#ffd34d;--ember:#ff7a1a;--ember2:#ff3d00;--cyan:#22d3ee;--violet:#a855f7;
+  --green:#4ade80;--red:#fb3b57;--ink:#0b0614;--panel:rgba(24,12,44,.88);--panel2:rgba(38,18,66,.9);
+  --line:rgba(255,211,77,.35);--txt:#fff7e6;--dim:#cbb8e8;
+}
+html,body{height:100%}
+body{
+  font-family:"Trebuchet MS","Segoe UI",Verdana,system-ui,sans-serif;color:var(--txt);
+  background:
+    radial-gradient(1100px 520px at 50% -8%,rgba(255,122,26,.5),transparent 62%),
+    radial-gradient(800px 600px at 8% 108%,rgba(168,85,247,.42),transparent 60%),
+    radial-gradient(800px 600px at 96% 104%,rgba(34,211,238,.3),transparent 60%),
+    linear-gradient(180deg,#1b0733 0%,#2a0a3e 34%,#160826 68%,#0b0614 100%);
+  overflow:hidden;user-select:none;
+}
+#embers{position:fixed;inset:0;pointer-events:none;z-index:1}
+#app{position:relative;z-index:2;height:100vh;display:flex;flex-direction:column;padding:6px 10px 8px;gap:6px}
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:12px;height:46px;flex:0 0 46px;
+  background:linear-gradient(90deg,rgba(90,16,60,.92),rgba(38,12,74,.94) 45%,rgba(10,40,74,.94));
+  border:2px solid var(--line);border-radius:14px;padding:4px 14px;box-shadow:0 4px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25)}
+.logo{font-size:27px;font-weight:900;letter-spacing:.5px;line-height:1;white-space:nowrap;
+  background:linear-gradient(180deg,#fff3b0,#ffb020 55%,#ff5e00);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+.logo small{display:block;font-size:10.5px;letter-spacing:2.2px;color:#ffe9b8;-webkit-text-fill-color:#ffe9b8;font-weight:800}
+.hstat{text-align:center;min-width:74px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:2px 8px}
+.hstat b{display:block;font-size:19px;line-height:1.05;color:#fff}
+.hstat span{font-size:9px;letter-spacing:1.6px;color:var(--dim);font-weight:800}
+.hstat.gold b{color:var(--gold)} .hstat.cy b{color:var(--cyan)} .hstat.rd b{color:#ff8fa3}
+.spacer{flex:1}
+.btn{cursor:pointer;border:2px solid rgba(255,255,255,.35);border-radius:12px;color:#fff;font-weight:900;
+  font-family:inherit;letter-spacing:.6px;transition:transform .12s,filter .12s,box-shadow .12s}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.15)}
+.btn:active{transform:translateY(1px) scale(.98)}
+#restartBtn{background:linear-gradient(180deg,#475569,#1e293b);font-size:13px;padding:9px 14px}
+#codexBtn{background:linear-gradient(180deg,#b45309,#7c2d12);font-size:13px;padding:9px 12px;border-color:#fcd34d}
+.scopeLine{font-size:9.5px;font-weight:900;letter-spacing:.6px;color:#fde68a;text-align:center;margin-top:5px;line-height:1.35}
+.foeLine{font-size:9.5px;font-weight:800;color:#fecdd3;text-align:center;margin-top:4px;line-height:1.35}
+.infusionTag{position:absolute;top:29px;left:3px;z-index:4;font-size:8px;font-weight:900;letter-spacing:.5px;
+  background:rgba(0,0,0,.72);border:1.5px solid #fbbf24;color:#fde68a;border-radius:7px;padding:1px 5px;white-space:nowrap}
+/* codex overlay: the 720-form collection, opened with the CODEX button or C */
+#codex{position:absolute;right:0;top:0;bottom:0;width:448px;z-index:45;display:none;flex-direction:column;
+  background:linear-gradient(180deg,rgba(69,26,3,.97),rgba(24,8,44,.98));border:3px solid var(--gold);
+  border-radius:18px;padding:10px 14px;box-shadow:-18px 0 44px rgba(0,0,0,.85),0 0 30px rgba(255,211,77,.45)}
+#codex.show{display:flex;animation:codexIn .35s cubic-bezier(.2,1.3,.4,1)}
+@keyframes codexIn{0%{transform:translateX(60px);opacity:0}100%{transform:translateX(0);opacity:1}}
+#codex h2{font-size:21px;letter-spacing:.5px;color:var(--gold);text-shadow:0 2px 4px #000}
+#codex .sub{font-size:11.5px;font-weight:800;color:#ffe9b8;margin:2px 0 7px;line-height:1.35}
+#codexGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.codexInf{display:flex;gap:6px;align-items:center;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,211,77,.4);
+  border-radius:9px;padding:3px 7px}
+.codexInf .ci{font-size:16px;color:#fbbf24;text-shadow:0 0 8px rgba(255,180,0,.9)}
+.codexInf b{display:block;font-size:10.5px;line-height:1.1}
+.codexInf span{font-size:9px;color:var(--dim);font-weight:700;line-height:1.15;display:block}
+.codexInf .cc{margin-left:auto;font-size:13px;font-weight:900;color:#fff;white-space:nowrap}
+#codexRecent{margin-top:7px;font-size:10.5px;font-weight:700;color:#e9d5ff;line-height:1.45;
+  background:rgba(0,0,0,.4);border-radius:9px;padding:5px 8px}
+#codexRecent b{color:var(--gold)}
+#codexClose{margin-top:auto;background:linear-gradient(180deg,#fbbf24,#ea580c);font-size:14px;padding:8px;border-color:#ffe08a}
+/* ---------- layout ---------- */
+main{flex:1;display:flex;gap:8px;min-height:0}
+aside{width:176px;flex:0 0 176px;display:flex;flex-direction:column;gap:6px;min-height:0}
+aside.right{width:202px;flex-basis:202px}
+.panel{background:var(--panel);border:2px solid rgba(255,211,77,.28);border-radius:14px;padding:7px 9px;
+  box-shadow:0 4px 16px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+.panel h3{font-size:10.5px;letter-spacing:2px;color:var(--gold);margin-bottom:5px;text-transform:uppercase}
+#arena{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0;position:relative}
+/* act map */
+.actmap{display:flex;align-items:center;gap:4px}
+.actnode{flex:1;text-align:center;border-radius:10px;padding:5px 0 4px;background:rgba(0,0,0,.4);
+  border:2px solid rgba(255,255,255,.16);font-weight:900;font-size:15px;color:#9d8bc7}
+.actnode small{display:block;font-size:8px;letter-spacing:1px}
+.actnode.done{background:linear-gradient(180deg,#16a34a,#14532d);color:#dcfce7;border-color:#4ade80}
+.actnode.now{background:linear-gradient(180deg,#f59e0b,#b45309);color:#fff;border-color:#ffe08a;box-shadow:0 0 14px rgba(245,158,11,.8)}
+.actnode.boss.now{background:linear-gradient(180deg,#ef4444,#7f1d1d);border-color:#fca5a5;box-shadow:0 0 16px rgba(239,68,68,.9)}
+.actarrow{color:var(--gold);font-weight:900}
+/* relics */
+#relicGrid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.relic{display:flex;gap:5px;align-items:center;background:rgba(0,0,0,.42);border:1.5px solid rgba(255,255,255,.14);
+  border-radius:9px;padding:3px 5px;opacity:.42;filter:grayscale(.9)}
+.relic.owned{opacity:1;filter:none;border-color:var(--gold);
+  background:linear-gradient(135deg,rgba(245,158,11,.4),rgba(124,58,237,.4));box-shadow:0 0 9px rgba(255,211,77,.45)}
+.relic .ric{font-size:14px;width:16px;text-align:center;color:var(--gold);text-shadow:0 0 7px rgba(255,180,0,.9)}
+.relic b{display:block;font-size:8.5px;line-height:1.1;color:#fff}
+.relic span{font-size:7.5px;color:var(--dim);line-height:1.1;display:block}
+/* stat rows */
+.srow{display:flex;justify-content:space-between;align-items:center;padding:2.5px 0;white-space:nowrap;gap:6px;border-bottom:1px dashed rgba(255,255,255,.12);font-size:11.5px;color:var(--dim);font-weight:700}
+.srow:last-child{border-bottom:none}
+.srow b{font-size:15px;color:#fff}
+.srow b.g{color:var(--gold)} .srow b.c{color:var(--cyan)} .srow b.r{color:#ff8fa3} .srow b.gr{color:var(--green)}
+/* suit tracker */
+.suits{display:flex;gap:5px}
+.suittile{flex:1;text-align:center;border-radius:10px;padding:4px 0;background:rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.15)}
+.suittile .sg{font-size:19px;line-height:1}
+.suittile b{display:block;font-size:13px}
+.suittile.hot{border-color:#fff;box-shadow:0 0 13px currentColor;transform:scale(1.07)}
+/* log */
+#logList{display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.logline{font-size:11px;line-height:1.25;background:rgba(0,0,0,.35);border-left:4px solid #64748b;
+  border-radius:6px;padding:3px 6px;color:#efe6ff}
+.logline b{color:#fff}
+.logline.good{border-color:var(--green)} .logline.bad{border-color:var(--red)}
+.logline.combo{border-color:var(--gold);background:rgba(120,72,0,.45)}
+.logline.info{border-color:var(--cyan)}
+.rules{font-size:10.5px;line-height:1.45;color:var(--dim);font-weight:600}
+.rules b{color:#fff}
+/* ---------- hero bars ---------- */
+.hero{display:flex;align-items:center;gap:10px;height:58px;flex:0 0 58px;border-radius:14px;padding:4px 12px;
+  border:2px solid rgba(255,255,255,.22);box-shadow:0 4px 16px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.2);position:relative}
+.hero.enemy{background:linear-gradient(90deg,rgba(127,29,29,.95),rgba(76,5,25,.92) 55%,rgba(40,6,40,.95))}
+.hero.player{background:linear-gradient(90deg,rgba(8,74,110,.95),rgba(30,27,120,.92) 55%,rgba(76,29,149,.95))}
+.hero.targetable{cursor:pointer;border-color:#fff;box-shadow:0 0 0 3px var(--red),0 0 24px rgba(251,59,87,.95);animation:pulseT .7s infinite alternate}
+@keyframes pulseT{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+.hero.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}90%{transform:translateX(3px)}}
+.portrait{width:48px;height:48px;flex:0 0 48px;border-radius:12px;border:2.5px solid var(--gold);overflow:hidden;
+  background:radial-gradient(circle at 50% 30%,#7c3aed,#1e1b4b 75%);box-shadow:0 0 12px rgba(255,211,77,.5)}
+.hero.enemy .portrait{border-color:#fca5a5;background:radial-gradient(circle at 50% 30%,#dc2626,#450a0a 78%);box-shadow:0 0 12px rgba(239,68,68,.6)}
+.portrait svg{width:100%;height:100%;display:block}
+.hname{min-width:146px}
+.hname b{font-size:17px;letter-spacing:.3px;text-shadow:0 2px 3px rgba(0,0,0,.8);display:block;line-height:1.05}
+.hname span{font-size:9.5px;letter-spacing:1.6px;color:#ffe9b8;font-weight:800}
+.hpwrap{flex:1;min-width:120px}
+.hpbar{height:21px;border-radius:11px;background:rgba(0,0,0,.65);border:2px solid rgba(255,255,255,.4);overflow:hidden;position:relative}
+.hpfill{height:100%;border-radius:9px;transition:width .55s cubic-bezier(.2,.9,.3,1)}
+.hero.player .hpfill{background:linear-gradient(90deg,#16a34a,#4ade80,#a3e635)}
+.hero.enemy .hpfill{background:linear-gradient(90deg,#991b1b,#ef4444,#fb923c)}
+.hpnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14.5px;
+  text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8);letter-spacing:.5px}
+.badges{display:flex;gap:4px;margin-top:3px;flex-wrap:nowrap;white-space:nowrap}
+.badge{font-size:9px;font-weight:900;border-radius:7px;padding:1px 6px;background:rgba(0,0,0,.5);border:1.5px solid rgba(255,255,255,.3)}
+.badge.shield{color:#7dd3fc;border-color:#38bdf8}.badge.poison{color:#a3e635;border-color:#65a30d}
+.badge.deck{color:#e9d5ff}.badge.armor{color:#fde68a;border-color:#f59e0b}
+.mana{text-align:center;min-width:136px;flex:0 0 136px}
+.hero.enemy .hname{min-width:196px;flex:0 0 196px}
+.hero.enemy .hname b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero.enemy .hname span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero.enemy .hpwrap{min-width:84px}
+.hero.enemy .mana{min-width:104px;flex:0 0 104px}
+.hero.enemy .turntag{flex:0 0 116px;min-width:116px}
+.mana .mlab{font-size:9px;letter-spacing:2px;font-weight:900;color:#bae6fd}
+.crystals{display:flex;gap:2.5px;justify-content:center;margin-top:2px}
+.crys{width:13px;height:17px;clip-path:polygon(50% 0,100% 32%,78% 100%,22% 100%,0 32%);
+  background:rgba(255,255,255,.14);border:none}
+.crys.on{background:linear-gradient(180deg,#a5f3fc,#0891b2);filter:drop-shadow(0 0 5px rgba(34,211,238,.95))}
+.crys.max{background:linear-gradient(180deg,#e0f2fe,#0369a1);opacity:.55}
+.mananum{font-size:15px;font-weight:900;color:#fff}
+#endTurnBtn{background:linear-gradient(180deg,#fbbf24,#ea580c);font-size:17px;padding:13px 20px;border-color:#ffe08a;
+  box-shadow:0 0 20px rgba(245,158,11,.75),0 5px 0 #9a3412;text-shadow:0 1px 2px rgba(0,0,0,.5);min-width:142px}
+#endTurnBtn:disabled{filter:grayscale(.85) brightness(.6);cursor:default;box-shadow:none;transform:none}
+.turntag{font-size:10.5px;font-weight:900;letter-spacing:1.2px;text-align:center;border-radius:9px;padding:5px 8px;min-width:122px;
+  background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.25)}
+.turntag.you{color:#86efac;border-color:#22c55e;box-shadow:0 0 12px rgba(34,197,94,.6)}
+.turntag.foe{color:#fca5a5;border-color:#ef4444;box-shadow:0 0 12px rgba(239,68,68,.6)}
+/* ---------- boards ---------- */
+.board{display:flex;gap:8px;justify-content:center;align-items:stretch;height:138px;flex:0 0 138px;
+  border-radius:16px;padding:6px;border:2px solid rgba(255,255,255,.13);position:relative;
+  background:radial-gradient(620px 130px at 50% 50%,rgba(255,255,255,.09),transparent 72%),rgba(10,4,24,.55)}
+.board.enemy{border-color:rgba(248,113,113,.4)}
+.board.player{border-color:rgba(74,222,128,.4)}
+.slot{width:112px;border-radius:13px;border:2.5px dashed rgba(255,255,255,.22);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;color:rgba(255,255,255,.4);font-weight:900;background:rgba(0,0,0,.28)}
+.slot .plus{font-size:30px;line-height:1}
+.slot small{font-size:8.5px;letter-spacing:1.6px}
+/* ---------- cards ---------- */
+.card{position:relative;width:112px;height:126px;border-radius:13px;padding:5px 6px 4px;flex:0 0 112px;
+  border:3px solid #94a3b8;color:#fff;overflow:hidden;
+  box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.55);
+  transition:transform .16s cubic-bezier(.2,.9,.3,1.4),box-shadow .16s,filter .16s}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28) 48%,transparent 62%);pointer-events:none}
+.card .cname{font-size:9.5px;font-weight:900;line-height:1.06;text-shadow:0 1px 3px rgba(0,0,0,.85);height:23px;padding:1px 0 0 26px}
+.card .art{height:52px;border-radius:9px;margin-top:2px;position:relative;display:flex;align-items:center;justify-content:center;
+  border:2px solid rgba(255,255,255,.45);box-shadow:inset 0 0 18px rgba(0,0,0,.55)}
+.card .art .glyph{font-size:40px;line-height:1;text-shadow:0 3px 6px rgba(0,0,0,.75);filter:drop-shadow(0 0 8px rgba(255,255,255,.55))}
+.card .art .suitbig{position:absolute;right:2px;top:2px;width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:900;line-height:1;
+  background:rgba(2,6,23,.78);border:3px solid currentColor;box-shadow:0 0 12px currentColor,inset 0 0 8px rgba(0,0,0,.8);
+  text-shadow:0 1px 3px #000;z-index:4}
+#hand .card .art .suitbig{width:38px;height:38px;font-size:28px}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:7px;z-index:2;pointer-events:none}
+.s-spade::before{background:linear-gradient(90deg,#0369a1,#7dd3fc,#0369a1)}
+.s-heart::before{background:linear-gradient(90deg,#9f1239,#fb7185,#9f1239)}
+.s-diamond::before{background:linear-gradient(90deg,#92400e,#fbbf24,#92400e)}
+.s-club::before{background:linear-gradient(90deg,#166534,#4ade80,#166534)}
+/* foe hand: face-down card backs with a count, always on the table */
+.foehand{display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 auto}
+.foehand .backs{display:flex;padding-left:7px}
+.foehand .back{width:21px;height:30px;margin-left:-7px;border-radius:4px;border:2px solid #fca5a5;
+  background:repeating-linear-gradient(45deg,#991b1b 0 4px,#450a0a 4px 8px);
+  box-shadow:0 2px 6px rgba(0,0,0,.7),inset 0 0 0 2px rgba(255,255,255,.25)}
+.foehand .back:first-child{margin-left:0}
+.foehand small{font-size:8.5px;font-weight:900;letter-spacing:1.2px;color:#fecdd3;white-space:nowrap;
+  background:rgba(0,0,0,.55);border:1.5px solid rgba(248,113,113,.6);border-radius:6px;padding:0 6px}
+.card .ability{margin-top:3px;font-size:8.5px;font-weight:800;line-height:1.12;text-align:center;padding:0 19px;text-shadow:0 1px 2px rgba(0,0,0,.8);height:21px}
+.card .rarity{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:7px;font-weight:900;letter-spacing:1px;z-index:3;
+  background:rgba(0,0,0,.62);padding:1px 5px;border-radius:6px;white-space:nowrap}
+.cost{position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;z-index:3;
+  background:radial-gradient(circle at 35% 30%,#a5f3fc,#0284c7 70%);border:2.5px solid #e0f2fe;
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;text-shadow:0 1px 2px #000;
+  box-shadow:0 0 10px rgba(34,211,238,.9)}
+.atk,.chp{position:absolute;bottom:3px;width:27px;height:27px;border-radius:50%;z-index:3;
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;text-shadow:0 1px 2px #000;border:2.5px solid #fff}
+.atk{left:3px;background:radial-gradient(circle at 35% 30%,#fda4af,#be123c 72%);box-shadow:0 0 10px rgba(251,59,87,.85)}
+.chp{right:3px;background:radial-gradient(circle at 35% 30%,#bbf7d0,#15803d 72%);box-shadow:0 0 10px rgba(74,222,128,.85)}
+.chp.hurt{background:radial-gradient(circle at 35% 30%,#fecaca,#991b1b 72%)}
+.atk.buffed{color:#fde047}
+.tagrow{position:absolute;bottom:35px;left:0;right:0;display:flex;justify-content:center;gap:3px;z-index:3}
+.mtag{font-size:8px;font-weight:900;letter-spacing:.8px;padding:1px 6px;border-radius:7px;background:rgba(0,0,0,.72);border:1.5px solid #fff}
+.mtag.guard{color:#fde68a;border-color:#f59e0b}.mtag.ready{color:#86efac;border-color:#22c55e}
+.mtag.sick{color:#cbd5e1}.mtag.poison{color:#a3e635;border-color:#65a30d}.mtag.shield{color:#7dd3fc;border-color:#38bdf8}
+/* rarity frames + suit bodies */
+.r-common{border-color:#cbd5e1}.r-rare{border-color:#38bdf8;box-shadow:0 6px 16px rgba(0,0,0,.6),0 0 13px rgba(56,189,248,.65)}
+.r-epic{border-color:#c084fc;box-shadow:0 6px 16px rgba(0,0,0,.6),0 0 15px rgba(192,132,252,.75)}
+.r-legendary{border-color:#fbbf24;box-shadow:0 6px 16px rgba(0,0,0,.6),0 0 17px rgba(251,191,36,.85)}
+.r-mythic{border-color:#fb7185;box-shadow:0 6px 16px rgba(0,0,0,.6),0 0 20px rgba(251,113,133,.95)}
+.s-spade{background:linear-gradient(165deg,#334155,#0f172a 62%,#1e3a5f)}
+.s-heart{background:linear-gradient(165deg,#be123c,#4c0519 62%,#7f1d1d)}
+.s-diamond{background:linear-gradient(165deg,#b45309,#451a03 62%,#713f12)}
+.s-club{background:linear-gradient(165deg,#15803d,#052e16 62%,#14532d)}
+.s-spade .art{background:radial-gradient(circle at 50% 32%,#7dd3fc,#1e3a8a 72%)}
+.s-heart .art{background:radial-gradient(circle at 50% 32%,#fda4af,#881337 72%)}
+.s-diamond .art{background:radial-gradient(circle at 50% 32%,#fde68a,#92400e 72%)}
+.s-club .art{background:radial-gradient(circle at 50% 32%,#86efac,#14532d 72%)}
+.card.pop{animation:pop .38s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:scale(.4) translateY(26px);opacity:0}100%{transform:scale(1) translateY(0);opacity:1}}
+.card.lunge{animation:lunge .42s ease}
+@keyframes lunge{0%{transform:translateY(0)}35%{transform:translateY(-24px) scale(1.12) rotate(-2deg)}100%{transform:translateY(0)}}
+.card.lungeDown{animation:lungeDown .42s ease}
+@keyframes lungeDown{0%{transform:translateY(0)}35%{transform:translateY(24px) scale(1.12) rotate(2deg)}100%{transform:translateY(0)}}
+.card.hitflash{animation:hitflash .4s}
+@keyframes hitflash{0%{filter:brightness(2.4) saturate(.2)}100%{filter:brightness(1)}}
+.card.selected{transform:translateY(-12px) scale(1.07);box-shadow:0 0 0 3px #fff,0 0 26px rgba(255,211,77,1);z-index:5}
+.card.canattack{cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.6),0 0 16px rgba(74,222,128,.95)}
+.card.targetable{cursor:pointer;animation:pulseT .7s infinite alternate;box-shadow:0 0 0 3px var(--red),0 0 24px rgba(251,59,87,.95)}
+.card.dead{animation:die .5s forwards}
+@keyframes die{to{transform:scale(.5) rotate(9deg);opacity:0;filter:grayscale(1)}}
+/* ---------- middle strip: combo ---------- */
+#midStrip{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:12px;border-radius:14px;padding:4px 14px;
+  background:linear-gradient(90deg,rgba(69,10,10,.92),rgba(88,28,135,.92) 50%,rgba(8,47,73,.92));
+  border:2px solid rgba(255,211,77,.4);box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#comboBox{display:flex;align-items:center;gap:8px;min-width:332px}
+#comboMult{font-size:36px;font-weight:900;line-height:1;color:#64748b;text-shadow:0 2px 4px rgba(0,0,0,.8);transition:transform .15s,color .15s}
+#comboMult.hot{color:var(--gold);text-shadow:0 0 18px rgba(255,170,0,.95),0 2px 3px #000;transform:scale(1.14) rotate(-3deg)}
+#comboMult.max{color:#fb7185;text-shadow:0 0 24px rgba(251,59,87,1),0 2px 3px #000;transform:scale(1.28) rotate(-4deg)}
+.comboLab{flex:0 0 auto}.comboLab>b{display:block;font-size:12px;letter-spacing:1.4px;white-space:nowrap}
+.comboLab span{font-size:10.5px;color:var(--dim);font-weight:700;white-space:nowrap}
+#pips{display:flex;gap:3px}
+.pip{width:25px;height:15px;border-radius:8px;background:rgba(255,255,255,.13);border:1.5px solid rgba(255,255,255,.3);
+  font-size:9.5px;font-weight:900;display:flex;align-items:center;justify-content:center;color:#94a3b8}
+.pip.on{background:linear-gradient(90deg,#f59e0b,#ef4444);color:#fff;border-color:#ffe08a;box-shadow:0 0 11px rgba(245,158,11,.95)}
+#vsBadge{font-size:21px;font-weight:900;color:#fff;background:radial-gradient(circle,#dc2626,#7f1d1d);
+  width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2.5px solid #fca5a5;
+  box-shadow:0 0 16px rgba(239,68,68,.8);flex:0 0 44px}
+#intent{flex:1;text-align:right;font-size:12px;font-weight:800;color:#fecdd3;line-height:1.3}
+#intent b{color:#fff;font-size:13.5px}
+/* ---------- hand ---------- */
+#handWrap{position:relative;flex:0 0 162px}
+#handLabel{position:absolute;top:-3px;left:8px;z-index:6;font-size:10px;font-weight:900;letter-spacing:2px;color:var(--gold);
+  background:rgba(0,0,0,.65);padding:2px 10px;border-radius:8px;border:1.5px solid var(--line)}
+#hand{display:flex;gap:7px;justify-content:center;align-items:flex-end;height:162px;padding:14px 6px 4px;
+  border-radius:16px;background:linear-gradient(180deg,rgba(30,10,60,.35),rgba(12,4,28,.85));border:2px solid rgba(168,85,247,.4)}
+#hand .card{width:122px;height:144px;flex-basis:122px;cursor:pointer}
+#hand .card .art{height:60px}
+#hand .card .glyph{font-size:42px}
+#hand .card:hover{transform:translateY(-17px) scale(1.06) rotate(-1deg);z-index:8;box-shadow:0 16px 30px rgba(0,0,0,.7),0 0 22px rgba(255,211,77,.8)}
+#hand .card.playable{box-shadow:0 6px 16px rgba(0,0,0,.6),0 0 15px rgba(74,222,128,.85)}
+#hand .card.unaffordable{filter:grayscale(.45) brightness(.74);cursor:not-allowed}
+#hand .card.unaffordable:hover{transform:translateY(-5px)}
+#hand .card .cost.short{background:radial-gradient(circle at 35% 30%,#fca5a5,#991b1b 72%);box-shadow:0 0 10px rgba(239,68,68,.9)}
+.handempty{font-size:17px;font-weight:900;color:var(--dim);align-self:center}
+/* floaters */
+.floater{position:absolute;z-index:30;font-weight:900;pointer-events:none;text-shadow:0 2px 4px #000,0 0 12px currentColor;
+  animation:floatUp 1.25s ease-out forwards;transform:translate(-50%,-50%)}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.25)}
+  100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+.floater.static{animation:none;opacity:1}
+/* ---------- reward / end panels ---------- */
+#rewardPanel{position:absolute;left:50%;transform:translateX(-50%);bottom:2px;z-index:40;width:min(760px,96%);
+  background:linear-gradient(180deg,rgba(88,28,135,.97),rgba(30,10,60,.98));border:3px solid var(--gold);border-radius:18px;
+  padding:7px 14px 8px;box-shadow:0 18px 44px rgba(0,0,0,.8),0 0 30px rgba(255,211,77,.5);display:none}
+#rewardPanel.show{display:block;animation:popC .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes popC{0%{transform:translateX(-50%) scale(.55);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+#rewardPanel h2{text-align:center;font-size:18px;letter-spacing:.6px;color:var(--gold);text-shadow:0 2px 4px #000}
+#rewardPanel p{text-align:center;font-size:11.5px;color:var(--dim);font-weight:700;margin:1px 0 7px}
+.rewardRow{display:flex;gap:10px;justify-content:center}
+.reward{flex:1;max-width:228px;cursor:pointer;border-radius:14px;padding:6px 10px;text-align:center;color:#fff;font-family:inherit;
+  background:linear-gradient(165deg,rgba(255,255,255,.16),rgba(0,0,0,.4));border:2.5px solid rgba(255,255,255,.4);
+  transition:transform .14s,box-shadow .14s}
+.reward:hover{transform:translateY(-5px) scale(1.03);border-color:#fff;box-shadow:0 12px 26px rgba(0,0,0,.65),0 0 20px rgba(255,211,77,.8)}
+.reward .ric2{font-size:27px;line-height:1.1;text-shadow:0 0 14px currentColor}
+.reward b{display:block;font-size:15px;margin:2px 0}
+.reward span{font-size:11px;color:#e9d5ff;font-weight:700;line-height:1.3;display:block}
+#banner{position:absolute;left:50%;top:104px;transform:translateX(-50%) rotate(-2deg);z-index:39;display:none;text-align:center;
+  padding:8px 34px;border-radius:18px;border:3.5px solid var(--gold);
+  background:linear-gradient(180deg,rgba(146,64,14,.96),rgba(69,10,10,.97));box-shadow:0 16px 44px rgba(0,0,0,.85),0 0 36px rgba(255,170,0,.75)}
+#banner.show{display:block;animation:popB .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes popB{0%{transform:translateX(-50%) rotate(-2deg) scale(.55);opacity:0}100%{transform:translateX(-50%) rotate(-2deg) scale(1);opacity:1}}
+#banner h1{font-size:37px;font-weight:900;letter-spacing:1px;line-height:1;
+  background:linear-gradient(180deg,#fff7cc,#ffb020 60%,#ff5e00);-webkit-background-clip:text;background-clip:text;color:transparent}
+#banner p{font-size:14px;font-weight:900;color:#ffe9b8;margin-top:3px}
+#banner .btn{margin-top:8px;background:linear-gradient(180deg,#22c55e,#166534);font-size:16px;padding:10px 26px;border-color:#86efac}
+/* combo / victory celebration layer */
+#flash{position:fixed;inset:0;pointer-events:none;z-index:25;opacity:0;
+  background:radial-gradient(circle at 50% 42%,rgba(255,211,77,.55),rgba(255,94,0,.18) 45%,transparent 72%)}
+#flash.go{animation:flashGo .55s ease-out}
+@keyframes flashGo{0%{opacity:0}22%{opacity:1}100%{opacity:0}}
+#comboMult.celebrate{animation:comboCelebrate .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes comboCelebrate{0%{transform:scale(1)}45%{transform:scale(1.65) rotate(-7deg)}100%{transform:scale(1.28) rotate(-4deg)}}
+@media (max-width:1180px){aside{display:none}.hname{min-width:118px}}
+</style>
+</head>
+<body>
+<canvas id="embers"></canvas>
+<div id="flash"></div>
+<div id="app">
+  <header>
+    <div class="logo">EMBERFALL<small>CHAIN FIVE CARDS · THE SKY FALLS ON BOTH BOARDS</small></div>
+    <div class="spacer"></div>
+    <div class="hstat rd"><b id="hAct">ACT 1/3</b><span>CAMPAIGN</span></div>
+    <div class="hstat cy"><b id="hTurn">TURN 1</b><span>ROUND</span></div>
+    <div class="hstat gold"><b id="hScore">0</b><span>SCORE</span></div>
+    <div class="hstat gold"><b id="hGold">60</b><span>◉ GOLD</span></div>
+    <div class="hstat"><b id="hBest">×1</b><span>BEST CHAIN</span></div>
+    <button class="btn" id="codexBtn" title="Open the 720-form codex (C)">▦ CODEX</button>
+    <button class="btn" id="restartBtn" title="Restart run (R)">↻ RESTART</button>
+  </header>
+
+  <main>
+    <!-- LEFT: campaign + relics + deck -->
+    <aside>
+      <div class="panel">
+        <h3>⚔ Campaign</h3>
+        <div class="actmap" id="actMap"></div>
+        <div class="foeLine" id="foeLine"></div>
+      </div>
+      <div class="panel" style="flex:1">
+        <h3>✦ Relics <span id="relicCount" style="color:#fff"></span></h3>
+        <div id="relicGrid"></div>
+        <div class="scopeLine">72 FOE FORMS · 12 BOSSES<br>48 RELICS · 36 EVENTS</div>
+      </div>
+      <div class="panel">
+        <h3>▦ Your Deck</h3>
+        <div class="srow"><span>Deck</span><b class="c" id="stDeck">30</b></div>
+        <div class="srow"><span>Hand</span><b id="stHand">7</b></div>
+        <div class="srow"><span>Discard</span><b class="r" id="stDiscard">0</b></div>
+        <div class="srow"><span>◉ Gold</span><b class="g" id="stGold">60</b></div>
+        <div class="srow"><span>Card forms</span><b class="g">720</b></div>
+        <div class="srow"><span>Codex collected</span><b id="stCodex">0/720</b></div>
+      </div>
+    </aside>
+
+    <!-- CENTER ARENA -->
+    <section id="arena">
+      <div class="hero enemy" id="enemyHero"></div>
+      <div class="board enemy" id="enemyBoard"></div>
+      <div id="midStrip">
+        <div id="comboBox">
+          <div id="comboMult">×1</div>
+          <div class="comboLab"><b id="comboTitle">EMBERFALL ×1/5</b><span id="comboHint">Chain five cards — the sky falls on both boards!</span></div>
+          <div id="pips"></div>
+        </div>
+        <div id="vsBadge">VS</div>
+        <div id="intent"></div>
+      </div>
+      <div class="board player" id="playerBoard"></div>
+      <div class="hero player" id="playerHero"></div>
+      <div id="handWrap">
+        <div id="handLabel">YOUR HAND — CLICK A CARD TO PLAY IT</div>
+        <div id="hand"></div>
+        <div id="rewardPanel"></div>
+      </div>
+      <div id="banner"></div>
+      <div id="codex"></div>
+    </section>
+
+    <!-- RIGHT: suits + stats + log + rules -->
+    <aside class="right">
+      <div class="panel">
+        <h3>♠ Chain Suits</h3>
+        <div class="suits" id="suitTiles"></div>
+      </div>
+      <div class="panel">
+        <h3>★ Battle Stats</h3>
+        <div class="srow"><span>Cards played</span><b id="stPlayed">0</b></div>
+        <div class="srow"><span>Minions slain</span><b class="r" id="stKills">0</b></div>
+        <div class="srow"><span>Damage dealt</span><b class="g" id="stDamage">0</b></div>
+        <div class="srow"><span>Healing done</span><b class="gr" id="stHeal">0</b></div>
+        <div class="srow"><span>Combo bursts</span><b class="c" id="stBursts">0</b></div>
+        <div class="srow"><span>☄ Emberfalls</span><b class="r" id="stFalls">0</b></div>
+      </div>
+      <div class="panel" style="flex:1;min-height:0;overflow:hidden">
+        <h3>✎ Battle Log</h3>
+        <div id="logList"></div>
+      </div>
+      <div class="panel">
+        <h3>? How to play</h3>
+        <div class="rules">
+          <b>1.</b> Click a glowing card to summon it. Every card carries one of <b>12 ember infusions</b> — 60 × 12 = <b>720 forms</b> in the codex (<b>C</b>).<br>
+          <b>2.</b> Same suit in a row builds <b>EMBERFALL ×2–×5</b> (survives your turn). At <b>×5 the sky falls on BOTH boards</b>: 4 dmg every minion, 3 both heroes.<br>
+          <b>3.</b> Click a <b>READY</b> minion, then a target. <b>Guard</b> first.<br>
+          <b>4.</b> Clear an act: <b>36 events</b>, then draft. Act 3 = one of <b>12 bosses</b>!<br>
+          Keys: <b>1–7</b> play · <b>E</b> end · <b>C</b> codex · <b>R</b> restart
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   EMBERFALL — chain five cards and the sky falls on both boards.
+   720 card forms (60 base × 12 ember infusions) · 72 foe forms
+   (24 foes × 3 act variants) · 12 bosses · 48 relics (12 lines ×
+   4 tiers) · 36 between-act events · 3 acts vs AI, single file.
+   Screenshot modes: ?shot=play|start|end|defeat&seed=N (seeded PRNG)
+   ===================================================================== */
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+const SHOT=params.get("shot")||"";
+let SEED=parseInt(params.get("seed")||"",10);
+if(!Number.isFinite(SEED))SEED=(Date.now()%900000)+1;
+
+/* ---------- deterministic PRNG (mulberry32) ---------- */
+let _s=SEED>>>0;
+function reseed(n){_s=n>>>0;}
+function rnd(){_s|=0;_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+function ri(a,b){return a+Math.floor(rnd()*(b-a+1));}
+function pick(arr){return arr[Math.floor(rnd()*arr.length)];}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+/* ---------- card pool: 12 archetypes × 5 rarities = 60 cards ---------- */
+const SUITS=[
+ {id:"spade",  glyph:"♠",name:"Spades",  color:"#7dd3fc"},
+ {id:"heart",  glyph:"♥",name:"Hearts",  color:"#fb7185"},
+ {id:"diamond",glyph:"♦",name:"Diamonds",color:"#fbbf24"},
+ {id:"club",   glyph:"♣",name:"Clubs",   color:"#4ade80"},
+];
+const RARITIES=[
+ {id:"common",   label:"COMMON",   pre:"",        bonus:0},
+ {id:"rare",     label:"RARE",     pre:"Swift ",  bonus:1},
+ {id:"epic",     label:"EPIC",     pre:"Rune ",   bonus:2},
+ {id:"legendary",label:"LEGENDARY",pre:"Ancient ",bonus:3},
+ {id:"mythic",   label:"MYTHIC",   pre:"Ember ",  bonus:4},
+];
+/* name, glyph, suit, cost, atk, hp, ability, ability text */
+const ARCH=[
+ ["Ember Knight","⚑","spade",  3,3,4,"charge","Charge — attacks now"],
+ ["Thorn Warden","♜","club",   2,1,6,"guard", "Guard — hit this first"],
+ ["Venom Sprite","☢","club",   2,2,2,"poison","Poison 2: foe hero"],
+ ["Dawn Cleric","✚","heart",   3,2,4,"heal",  "Heal your hero 4"],
+ ["Rune Scribe","✧","diamond", 2,1,3,"draw",  "Draw 2 cards"],
+ ["Pyre Mage","♨","heart",     4,3,3,"blast", "Blast 2: all foes"],
+ ["Aegis Golem","⬢","spade",   4,2,7,"shield","Shield +5: your hero"],
+ ["Blood Berserker","⚔","heart",4,5,3,"rage",  "Rage: +2 ATK hurt"],
+ ["Frost Archer","➶","diamond",3,4,2,"blast", "Blast 1: all foes"],
+ ["Storm Djinn","ϟ","diamond", 5,5,5,"charge","Charge — attacks at once"],
+ ["Grave Revenant","♟","spade",5,4,6,"poison","Poison 3: foe hero"],
+ ["Sun Paladin","☀","club",    6,5,7,"guard", "Guard — foes must hit this"],
+];
+const POOL=[];
+ARCH.forEach((a,ai)=>{RARITIES.forEach((r,ri2)=>{
+  const b=r.bonus;
+  POOL.push({
+    poolId:ai*5+ri2, name:r.pre+a[0], glyph:a[1], suit:a[2],
+    cost:Math.max(1,a[3]+(b>=3?1:0)), atk:a[4]+Math.floor(b*0.8), hp:a[5]+b,
+    ability:a[6], text:a[7], rarity:r.id, rarityLabel:r.label,
+  });
+});});
+const suitOf=id=>SUITS.find(s=>s.id===id);
+
+/* ---------- 12 ember infusions: 60 base cards × 12 = 720 card forms ----------
+   Every dealt/drafted card carries one infusion: a stat shift plus a keyword
+   that fires on play. All 720 combinations can appear in decks and drafts. */
+const INFUSIONS=[
+ {id:"ember", icon:"♨",name:"Ember",   tag:"+1 ATK",      atk:1,hp:0, cost:0,kw:"none",  desc:"+1 ATK"},
+ {id:"frost", icon:"❄",name:"Frost",   tag:"+2 HP",       atk:0,hp:2, cost:0,kw:"none",  desc:"+2 HP"},
+ {id:"storm", icon:"ϟ",name:"Storm",   tag:"CHARGE",      atk:0,hp:0, cost:0,kw:"charge",desc:"Charge — attacks now"},
+ {id:"venom", icon:"☠",name:"Venom",   tag:"POISON 1",    atk:0,hp:0, cost:0,kw:"poison",desc:"Poison 1 on foe hero"},
+ {id:"dawn",  icon:"✚",name:"Dawn",    tag:"HEAL 2",      atk:0,hp:1, cost:0,kw:"heal",  desc:"+1 HP, heal hero 2"},
+ {id:"rune",  icon:"✧",name:"Rune",    tag:"DRAW 1",      atk:0,hp:0, cost:1,kw:"draw",  desc:"+1 cost, draw 1 card"},
+ {id:"aegis", icon:"⬢",name:"Aegis",   tag:"SHIELD 3",    atk:0,hp:0, cost:0,kw:"shield",desc:"Hero gains 3 shield"},
+ {id:"thorn", icon:"♜",name:"Thorn",   tag:"GUARD",       atk:0,hp:1, cost:0,kw:"guard", desc:"+1 HP, Guard"},
+ {id:"blood", icon:"⚔",name:"Blood",   tag:"+2 ATK −1 HP",atk:2,hp:-1,cost:0,kw:"none",  desc:"+2 ATK, −1 HP"},
+ {id:"sun",   icon:"☀",name:"Sun",     tag:"+1/+1",       atk:1,hp:1, cost:1,kw:"none",  desc:"+1 cost, +1 ATK, +1 HP"},
+ {id:"ash",   icon:"✸",name:"Ash",     tag:"BLAST 1",     atk:0,hp:0, cost:0,kw:"blast", desc:"Blast 1: all foe minions"},
+ {id:"gilded",icon:"◉",name:"Gilded",  tag:"+15 GOLD",    atk:0,hp:0, cost:0,kw:"gold",  desc:"+15 gold, +100 score"},
+];
+function infuse(proto,infIdx){
+  const inf=INFUSIONS[infIdx];
+  const c=Object.assign({},proto,{
+    formId:proto.poolId*12+infIdx, infusion:inf.id, infusionIdx:infIdx,
+    name:proto.name+" · "+inf.name,
+    atk:Math.max(0,proto.atk+inf.atk), hp:Math.max(1,proto.hp+inf.hp),
+    cost:Math.max(1,proto.cost+inf.cost),
+    text:inf.icon+" "+inf.tag+" · "+proto.text,
+  });
+  if(inf.kw==="charge")c.ability="charge";
+  if(inf.kw==="guard"&&c.ability!=="charge")c.ability="guard";
+  return c;
+}
+function randomForm(proto){return infuse(proto,Math.floor(rnd()*12));}
+function collectForm(card){
+  if(card&&typeof card.formId==="number")S.codex.add(card.formId);
+}
+
+/* ---------- 48 relics = 12 relic lines × 4 tiers (I–IV), effects scale ---------- */
+const RELIC_BASE=[
+ {id:"heart", icon:"♥",name:"Ember Heart",  desc:t=>"+"+(6*t)+" max HP"},
+ {id:"boots", icon:"»",name:"Swift Boots",  desc:t=>"Charge +"+t+" ATK"},
+ {id:"venom", icon:"☠",name:"Venom Vial",   desc:t=>"Poison +"+t},
+ {id:"chalice",icon:"✚",name:"Dawn Chalice",desc:t=>"Heal +"+(2*t)+"/turn"},
+ {id:"tome",  icon:"✦",name:"Rune Tome",    desc:t=>"Hand +"+t+" card"+(t>1?"s":"")},
+ {id:"pyre",  icon:"♨",name:"Pyre Core",    desc:t=>"Blast +"+t},
+ {id:"aegis", icon:"⬢",name:"Aegis Shard",  desc:t=>"+"+(4*t)+" shield/act"},
+ {id:"rage",  icon:"⚔",name:"Rage Sigil",   desc:t=>"Rage +"+t+" ATK"},
+ {id:"crown", icon:"♛",name:"Chain Crown",  desc:t=>"Combo burst +"+t},
+ {id:"coin",  icon:"◉",name:"Gilded Coin",  desc:t=>"Score +"+(25*t)+"%"},
+ {id:"frost", icon:"❄",name:"Frost Brand",  desc:t=>"Minions +"+t+" HP"},
+ {id:"sun",   icon:"☀",name:"Sun Reliquary",desc:t=>"Heal effects +"+(2*t)},
+];
+const RELICS=[];
+RELIC_BASE.forEach(b=>{for(let t=1;t<=4;t++)RELICS.push({
+  id:b.id+t,base:b.id,tier:t,icon:b.icon,
+  name:b.name+" "+"I II III IV".split(" ")[t-1],desc:b.desc(t)});});
+function relicTier(base){
+  let best=0;
+  S.relics.forEach(id=>{const r=RELICS.find(x=>x.id===id);
+    if(r&&r.base===base)best=Math.max(best,r.tier);});
+  return best;
+}
+function gainRelic(relic){
+  S.relics.add(relic.id);
+  if(relic.base==="heart"){S.player.maxhp+=6*relic.tier;S.player.hp+=6*relic.tier;}
+}
+/* ---------- 72 foe forms = 24 foes × 3 act variants, rotating by seed ---------- */
+const FOE_BASE=[
+ ["Ashfang Raider","BANDIT OF THE ASH ROAD",24],["Mire Witch","SOVEREIGN OF THE BOG",26],
+ ["Cinder Hound","BEAST OF THE COALFIELDS",23],["Thorn Revenant","WARDEN OF THE HEDGE",27],
+ ["Gloom Alchemist","BREWER OF BLACK SALTS",25],["Rust Knight","OATHBREAKER OF IRONHOLD",28],
+ ["Sable Oracle","SEER OF THE DROWNED MOON",25],["Pyre Cultist","ACOLYTE OF THE FIRST FLAME",24],
+ ["Frost Revenant","SENTINEL OF THE WHITE PASS",27],["Venom Matriarch","MOTHER OF A THOUSAND STINGS",26],
+ ["Storm Herald","VOICE OF THE SKYFALL",26],["Grave Cartographer","MAPPER OF DEAD ROADS",24],
+ ["Ember Duelist","CHAMPION OF THE CINDER COURT",28],["Bog Lantern","LIGHT THAT LEADS ASTRAY",23],
+ ["Iron Widow","SMITH OF THE LAST CHAIN",29],["Ashen Cantor","SINGER OF THE BURNING HYMN",25],
+ ["Tide Revenant","DROWNED CAPTAIN OF SALT",27],["Thorn Oracle","PROPHET OF THE BRIAR",25],
+ ["Coal Baron","LORD OF THE DEEP MINES",28],["Mist Stalker","HUNTER OF THE GREY HOUR",24],
+ ["Rune Breaker","SHATTERER OF SEALS",27],["Sunken Paladin","KNIGHT OF THE FLOODED SHRINE",29],
+ ["Ember Widow","KEEPER OF THE LAST SPARK",26],["Night Cartel Boss","KINGPIN OF THE ASH MARKET",28],
+];
+const ACT_VARIANTS=[
+ {pre:"",       title:"ACT 1",hp:0, bias:0},
+ {pre:"Mirebound ",title:"ACT 2",hp:8, bias:1},
+ {pre:"Embercrowned ",title:"ACT 3",hp:16,bias:2},
+];
+function foeForm(baseIdx,act){
+  const b=FOE_BASE[((baseIdx%24)+24)%24],v=ACT_VARIANTS[act-1];
+  return {name:v.pre+b[0],title:v.title+" · "+b[1],hp:b[2]+v.hp,deckBias:v.bias,
+          form:(act-1)*24+(((baseIdx%24)+24)%24)};
+}
+/* ---------- 12 bosses: one guards Act 3, rotating by run seed ---------- */
+const BOSSES=[
+ {name:"EMBERFALL DRAGON",title:"FINAL BOSS · THE SKY ITSELF BURNS",hp:48,trait:"shield",traitText:"Starts with 6 shield"},
+ {name:"CINDER WYRM QUEEN",title:"FINAL BOSS · MOTHER OF ASH",hp:46,trait:"poison",traitText:"Poisons you for 2"},
+ {name:"THE ASHEN KING",title:"FINAL BOSS · CROWN OF COALS",hp:50,trait:"mana",traitText:"Starts at 5 mana"},
+ {name:"MIRE LEVIATHAN",title:"FINAL BOSS · THE BOG THAT WALKS",hp:52,trait:"heal",traitText:"Heals 2 every turn"},
+ {name:"STORM SERPENT",title:"FINAL BOSS · THE SKYFALL MADE FLESH",hp:45,trait:"blast",traitText:"Blasts your board for 1 each turn"},
+ {name:"THORN COLOSSUS",title:"FINAL BOSS · THE HEDGE THAT HUNTS",hp:54,trait:"guard",traitText:"Starts with a Guard minion"},
+ {name:"FROST WYRM",title:"FINAL BOSS · WINTER WITH WINGS",hp:47,trait:"shield",traitText:"Starts with 8 shield"},
+ {name:"VENOM HYDRA",title:"FINAL BOSS · NINE HEADS OF POISON",hp:46,trait:"poison",traitText:"Poisons you for 3"},
+ {name:"IRON BEHEMOTH",title:"FINAL BOSS · FORGE OF THE DEEP",hp:55,trait:"mana",traitText:"Starts at 6 mana"},
+ {name:"SUNKEN GOD",title:"FINAL BOSS · THE DROWNED THRONE",hp:49,trait:"heal",traitText:"Heals 3 every turn"},
+ {name:"EMBER PHOENIX",title:"FINAL BOSS · DEATH IS A DOOR",hp:44,trait:"blast",traitText:"Blasts your board for 1 each turn"},
+ {name:"NIGHT CARTOGRAPHER",title:"FINAL BOSS · MAPPER OF YOUR GRAVE",hp:47,trait:"guard",traitText:"Starts with a Guard minion"},
+];
+function runOpponents(seed){
+  const a=Math.abs(seed)%24,b=(Math.abs(seed)*7+5)%24;
+  const boss=BOSSES[Math.abs(seed)%12];
+  return [foeForm(a,1),foeForm(b===a?b+3:b,2),
+    {name:boss.name,title:boss.title,hp:boss.hp,deckBias:2,
+     boss:true,trait:boss.trait,traitText:boss.traitText}];
+}
+/* ---------- 36 between-act events = 12 places × 3 omens, real choices ---------- */
+const EVENT_PLACES=[
+ ["the Ashen Shrine","♨"],["the Mire Market","◉"],["the Thorn Chapel","♜"],
+ ["the Cinder Forge","⚒"],["the Drowned Vault","⬢"],["the Storm Observatory","ϟ"],
+ ["the Venom Garden","☠"],["the Gilded Caravan","◉"],["the Frost Reliquary","❄"],
+ ["the Ember Library","✦"],["the Sunken Arena","⚔"],["the Night Tollgate","☾"],
+];
+const EVENT_OMENS=[
+ {name:"A Kind Omen",text:"The road exhales. Something here wants to help — for a price.",
+  choices:[
+   {icon:"✚",title:"Rest and pray",desc:"Heal 12 HP.",fx:"heal12"},
+   {icon:"◉",title:"Pay the keeper",desc:"Pay 40 gold: gain a random relic.",fx:"buyRelic",gold:40},
+   {icon:"✦",title:"Study the forms",desc:"Draft a random infused card into your deck.",fx:"draftCard"}]},
+ {name:"A Hungry Omen",text:"Teeth in the dark. Feed them, fight them, or feed on them.",
+  choices:[
+   {icon:"♥",title:"Offer blood",desc:"Lose 5 HP: gain a random relic.",fx:"bloodRelic"},
+   {icon:"◉",title:"Loot the nest",desc:"Gain 70 gold and +4 shield.",fx:"loot"},
+   {icon:"♨",title:"Infuse a card",desc:"A random deck card gains a new infusion.",fx:"infuseDeck"}]},
+ {name:"A Burning Omen",text:"Embers spell a bargain in the air. Choose before they cool.",
+  choices:[
+   {icon:"⬢",title:"Take the ward",desc:"+8 shield and +6 max HP.",fx:"ward"},
+   {icon:"◉",title:"Sell a memory",desc:"Gain 90 gold, lose 3 HP.",fx:"sellMemory"},
+   {icon:"✦",title:"Claim the spark",desc:"Draft an epic-or-better infused card.",fx:"draftEpic"}]},
+];
+const EVENTS=[];
+EVENT_PLACES.forEach((p,pi)=>EVENT_OMENS.forEach((o,oi)=>EVENTS.push({
+  id:pi*3+oi,name:o.name+" at "+p[0],icon:p[1],text:o.text,choices:o.choices})));
+
+/* ---------- game state ---------- */
+let uid=1, S=null;
+function freshSide(isPlayer){
+  return {isPlayer,hp:30,maxhp:30,shield:0,poison:0,mana:1,maxmana:1,
+          deck:[],hand:[],board:[null,null,null,null,null],discard:0,fatigue:0};
+}
+function buildDeck(bias,collect){
+  /* 30 infused forms drawn from the 720-form pool; later acts skew rarity */
+  const deck=[];
+  for(let i=0;i<30;i++){
+    const roll=rnd();
+    let rarityIdx=roll<0.42?0:roll<0.68?1:roll<0.85?2:roll<0.95?3:4;
+    rarityIdx=Math.min(4,rarityIdx+(bias&&rnd()<0.35*bias?1:0));
+    const arch=ARCH[Math.floor(rnd()*12)];
+    const proto=POOL.find(p=>p.name===RARITIES[rarityIdx].pre+arch[0]);
+    const card=Object.assign(randomForm(proto),{uid:uid++});
+    if(collect)collectForm(card);
+    deck.push(card);
+  }
+  return shuffle(deck);
+}
+function newRun(seed){
+  reseed(seed);uid=1;
+  S={act:1,turn:1,phase:"player",score:0,gold:60,bestChain:1,chain:0,lastSuit:null,
+     selected:-1,log:[],rewards:[],floaters:[],event:null,eventsSeen:new Set(),
+     codex:new Set(),codexOpen:false,foes:runOpponents(seed),keptCards:[],
+     stats:{played:0,kills:0,damage:0,heal:0,bursts:0,falls:0},
+     suitPlayed:{spade:0,heart:0,diamond:0,club:0},
+     relics:new Set(["heart1","crown1"]),
+     player:freshSide(true),enemy:freshSide(false)};
+  S.player.maxhp=36;S.player.hp=36; /* Ember Heart I relic */
+  startAct(1,true);
+  log("⚔ <b>Act 1</b> — "+S.foes[0].name+" blocks the road! Boss ahead: <b>"+S.foes[2].name+"</b>.","info");
+  log("Chain five same-suit cards: at <b>EMBERFALL ×5</b> the sky falls on <b>both boards</b>.","combo");
+}
+function startAct(act,first){
+  S.act=act;S.turn=1;S.phase="player";S.chain=0;S.lastSuit=null;S.selected=-1;S.event=null;
+  const foe=S.foes[act-1];
+  const keepHp=first?S.player.hp:Math.min(S.player.maxhp,S.player.hp+6);
+  const keepShield=4*relicTier("aegis");
+  S.player=Object.assign(freshSide(true),{maxhp:S.player.maxhp,hp:keepHp,shield:keepShield});
+  S.enemy=Object.assign(freshSide(false),{hp:foe.hp,maxhp:foe.hp,name:foe.name,title:foe.title});
+  S.player.deck=buildDeck(0,true);
+  /* drafted/event cards are kept across acts, shuffled into the new deck */
+  S.keptCards.forEach(c=>S.player.deck.push(Object.assign({},c,{uid:uid++})));
+  shuffle(S.player.deck);
+  S.enemy.deck=buildDeck(foe.deckBias,false);
+  draw(S.player,7+relicTier("tome"));
+  draw(S.enemy,7);
+  S.player.mana=S.player.maxmana=3;
+  S.enemy.mana=S.enemy.maxmana=3;
+  if(foe.boss)applyBossTrait(foe);
+  if(!first)log("⚔ <b>Act "+act+"</b> — "+foe.name+" appears! ("+foe.hp+" HP)","info");
+}
+function applyBossTrait(foe){
+  if(foe.trait==="shield"){S.enemy.shield=foe.name.includes("FROST")?8:6;}
+  if(foe.trait==="poison"){S.player.poison+=foe.name.includes("HYDRA")?3:2;}
+  if(foe.trait==="mana"){S.enemy.mana=S.enemy.maxmana=foe.name.includes("BEHEMOTH")?6:5;}
+  if(foe.trait==="guard"){
+    const proto=POOL.find(p=>p.name==="Ancient Sun Paladin");
+    S.enemy.board[2]=Object.assign(randomForm(proto),
+      {uid:uid++,maxhp:proto.hp+2,ready:false,justPlayed:false,flash:false,buffed:false,poisoned:0});
+  }
+  log("☠ Boss trait: <b>"+foe.traitText+"</b>.","bad");
+}
+function draw(side,n){
+  for(let i=0;i<n;i++){
+    if(side.deck.length===0){
+      side.fatigue++;damageHero(side,side.fatigue,null,"fatigue");
+      log((side.isPlayer?"You":"Foe")+" take <b>"+side.fatigue+"</b> fatigue!","bad");
+      continue;
+    }
+    if(side.hand.length>=10){side.discard++;continue;}
+    side.hand.push(side.deck.pop());
+  }
+}
+function log(html,cls){
+  S.log.unshift({html,cls:cls||""});
+  if(S.log.length>9)S.log.length=9;
+}
+function addScore(n){
+  const coin=relicTier("coin");
+  if(coin)n=Math.round(n*(1+0.25*coin));
+  S.score+=n;
+}
+function floater(text,color,x,y,big,staticMode){
+  S.floaters.push({text,color,x,y,big:!!big,static:!!staticMode,id:uid++});
+  if(!staticMode)setTimeout(()=>{S.floaters=S.floaters.filter(f=>f.id!==uid-1);renderFloaters();},1300);
+}
+
+/* ---------- combat core ---------- */
+function boardMinions(side){return side.board.filter(Boolean);}
+function hasGuard(side){return side.board.some(m=>m&&m.ability==="guard");}
+function damageHero(side,amount,fromSide,why){
+  if(amount<=0||S.phase==="over")return;
+  let left=amount;
+  if(side.shield>0){const absorbed=Math.min(side.shield,left);side.shield-=absorbed;left-=absorbed;}
+  side.hp-=left;
+  if(fromSide&&fromSide.isPlayer){S.stats.damage+=amount;addScore(amount*10);}
+  floater("-"+amount,"#fb7185",side.isPlayer?50:50,side.isPlayer?63:9,true);
+  checkEnd();
+}
+function damageMinion(ownerSide,slot,amount,fromSide){
+  const m=ownerSide.board[slot];if(!m)return;
+  m.hp-=amount;m.flash=true;
+  if(fromSide&&fromSide.isPlayer){S.stats.damage+=amount;addScore(amount*6);}
+  floater("-"+amount,"#fbbf24",18+slot*16,ownerSide.isPlayer?56:24,false);
+  if(m.ability==="rage"&&m.hp>0){m.atk+=2+(ownerSide.isPlayer?relicTier("rage"):0);m.buffed=true;
+    log("<b>"+m.name+"</b> rages! ATK now "+m.atk+".","combo");}
+  if(m.hp<=0){
+    ownerSide.board[slot]=null;ownerSide.discard++;
+    log("☠ <b>"+m.name+"</b> is destroyed!","bad");
+    if(fromSide&&fromSide.isPlayer){S.stats.kills++;S.gold+=6;addScore(120);}
+  }
+}
+function healHero(side,amount){
+  const before=side.hp;
+  side.hp=Math.min(side.maxhp,side.hp+amount);
+  const gained=side.hp-before;
+  if(side.isPlayer&&gained>0){S.stats.heal+=gained;addScore(gained*5);}
+  if(gained>0)floater("+"+gained+" HP","#4ade80",50,side.isPlayer?63:9,true);
+  return gained;
+}
+function playCard(side,handIdx){
+  const card=side.hand[handIdx];if(!card)return false;
+  if(card.cost>side.mana)return false;
+  const slot=side.board.indexOf(null);
+  if(slot<0)return false;
+  side.mana-=card.cost;
+  side.hand.splice(handIdx,1);
+  const minion=Object.assign({},card,{maxhp:card.hp,ready:card.ability==="charge",
+    justPlayed:true,flash:false,buffed:false,poisoned:0});
+  const frostTier=side.isPlayer?relicTier("frost"):0;
+  if(frostTier){minion.hp+=frostTier;minion.maxhp+=frostTier;}
+  const bootsTier=side.isPlayer?relicTier("boots"):0;
+  if(card.ability==="charge"&&bootsTier){minion.atk+=bootsTier;minion.buffed=true;}
+  side.board[slot]=minion;
+  const foe=side.isPlayer?S.enemy:S.player;
+  const who=side.isPlayer?"You summon":"Foe summons";
+  log(who+" <b>"+card.name+"</b> "+suitOf(card.suit).glyph+" ("+card.atk+"/"+card.hp+")",
+      side.isPlayer?"good":"bad");
+  if(side.isPlayer){
+    S.stats.played++;S.suitPlayed[card.suit]++;addScore(25);
+    /* ---- CHAIN COMBO: same suit consecutively raises the multiplier ---- */
+    if(S.lastSuit===card.suit)S.chain=Math.min(5,S.chain+1);else S.chain=1;
+    S.lastSuit=card.suit;
+    S.bestChain=Math.max(S.bestChain,S.chain);
+    if(S.chain>=2){
+      minion.atk+=S.chain-1;minion.buffed=true;
+      const burst=(S.chain-1)+relicTier("crown");
+      S.stats.bursts++;addScore(S.chain*60);
+      log("✦ <b>EMBERFALL ×"+S.chain+"!</b> "+card.name+" +"+(S.chain-1)+" ATK, burst <b>"+burst+"</b> to foe hero!","combo");
+      floater("EMBERFALL ×"+S.chain,"#ffd34d",50,41,true);
+      if(typeof spawnBurst==="function")spawnBurst(0.5,0.42,26+S.chain*16,26);
+      damageHero(foe,burst,side,"combo");
+    }
+  }
+  /* ---- on-play abilities ---- */
+  const boost=side.isPlayer?Math.max(0,S.chain-1):0;
+  switch(card.ability){
+    case "poison":{
+      const amt=(card.atk>=4?3:2)+boost+(side.isPlayer?relicTier("venom"):0);
+      foe.poison+=amt;
+      log("☠ Poison <b>"+amt+"</b> on "+(foe.isPlayer?"your":"foe")+" hero (ticks each turn).","combo");
+      break;}
+    case "heal":{
+      const amt=4+boost+(side.isPlayer?2*relicTier("sun"):0);
+      healHero(side,amt);
+      log("✚ "+(side.isPlayer?"You heal":"Foe heals")+" <b>"+amt+"</b> HP.","good");
+      break;}
+    case "draw":
+      draw(side,2);
+      log("✦ "+(side.isPlayer?"You draw":"Foe draws")+" <b>2</b> cards.","info");
+      break;
+    case "blast":{
+      const amt=(card.atk>=4?1:2)+boost+(side.isPlayer?relicTier("pyre"):0);
+      log("♨ <b>Blast "+amt+"</b> hits all "+(foe.isPlayer?"your":"foe")+" minions!","combo");
+      foe.board.forEach((m,i)=>{if(m)damageMinion(foe,i,amt,side);});
+      break;}
+    case "shield":
+      side.shield+=5+boost;
+      log("⬢ "+(side.isPlayer?"Your":"Foe")+" hero gains <b>+"+(5+boost)+" shield</b>.","info");
+      break;
+    case "guard":
+      log("♜ <b>"+card.name+"</b> guards — must be attacked first.","info");
+      break;
+    case "charge":
+      log("» <b>"+card.name+"</b> charges — can attack NOW!","good");
+      break;
+    case "rage":
+      log("⚔ <b>"+card.name+"</b> hungers — +2 ATK when hurt.","info");
+      break;
+  }
+  /* ---- ember infusion keyword (the form's second identity) ---- */
+  const inf=INFUSIONS[card.infusionIdx];
+  if(inf&&inf.kw!=="none"&&inf.kw!=="charge"&&inf.kw!=="guard"){
+    if(inf.kw==="poison"){foe.poison+=1;
+      log(inf.icon+" <b>"+inf.name+" infusion</b>: Poison 1 on "+(foe.isPlayer?"your":"foe")+" hero.","combo");}
+    if(inf.kw==="heal"){healHero(side,2);
+      log(inf.icon+" <b>Dawn infusion</b>: heal 2 HP.","good");}
+    if(inf.kw==="draw"){draw(side,1);
+      log(inf.icon+" <b>Rune infusion</b>: draw 1 card.","info");}
+    if(inf.kw==="shield"){side.shield+=3;
+      log(inf.icon+" <b>Aegis infusion</b>: +3 shield.","info");}
+    if(inf.kw==="blast"){
+      log(inf.icon+" <b>Ash infusion</b>: Blast 1 on all "+(foe.isPlayer?"your":"foe")+" minions!","combo");
+      foe.board.forEach((m,i)=>{if(m)damageMinion(foe,i,1,side);});}
+    if(inf.kw==="gold"&&side.isPlayer){S.gold+=15;addScore(100);
+      log(inf.icon+" <b>Gilded infusion</b>: +15 gold, +100 score.","combo");}
+  }
+  /* ---- EMBERFALL ×5: chain five cards and the sky falls on BOTH boards ---- */
+  if(side.isPlayer&&S.chain>=5&&S.phase==="player")triggerEmberfall();
+  checkEnd();
+  return true;
+}
+function triggerEmberfall(){
+  S.stats.falls++;addScore(300);
+  log("☄ <b>EMBERFALL ×5 — the sky falls on both boards!</b> 4 damage to EVERY minion, 3 to BOTH heroes.","combo");
+  floater("☄ EMBERFALL ×5 ☄","#fb7185",50,37,true);
+  if(typeof spawnBurst==="function"){
+    spawnBurst(0.5,0.2,90,18);spawnBurst(0.3,0.45,60,32);spawnBurst(0.7,0.45,60,8);
+  }
+  S.chain=0;S.lastSuit=null;
+  [S.enemy,S.player].forEach(owner=>{
+    owner.board.forEach((m,i)=>{if(m)damageMinion(owner,i,4,owner===S.enemy?S.player:null);});
+  });
+  damageHero(S.enemy,3,S.player,"emberfall");
+  damageHero(S.player,3,S.enemy,"emberfall");
+}
+function attack(side,slot,targetKind,targetSlot){
+  const m=side.board[slot];if(!m||!m.ready)return false;
+  const foe=side.isPlayer?S.enemy:S.player;
+  if(hasGuard(foe)&&!(targetKind==="minion"&&foe.board[targetSlot]&&foe.board[targetSlot].ability==="guard")){
+    if(side.isPlayer)log("♜ A <b>Guard</b> blocks you — attack it first!","bad");
+    return false;
+  }
+  m.ready=false;m.lunge=true;
+  if(targetKind==="hero"){
+    log("⚔ <b>"+m.name+"</b> hits "+(foe.isPlayer?"your":"foe")+" hero for <b>"+m.atk+"</b>!",
+        side.isPlayer?"good":"bad");
+    damageHero(foe,m.atk,side,"attack");
+  }else{
+    const t=foe.board[targetSlot];if(!t)return false;
+    log("⚔ <b>"+m.name+"</b> ("+m.atk+") clashes with <b>"+t.name+"</b> ("+t.atk+")!",
+        side.isPlayer?"good":"bad");
+    damageMinion(foe,targetSlot,m.atk,side);
+    if(side.board[slot])damageMinion(side,slot,t.atk,foe);
+  }
+  setTimeout(()=>{m.lunge=false;},450);
+  checkEnd();
+  return true;
+}
+function checkEnd(){
+  if(S.phase==="over"||S.phase==="reward"||S.phase==="event")return;
+  if(S.enemy.hp<=0){
+    addScore(500*S.act);S.gold+=40+20*S.act;
+    if(S.act>=3){
+      S.phase="over";S.won=true;
+      log("★ <b>"+S.enemy.name+" FALLS!</b> Victory!","combo");
+      if(typeof spawnBurst==="function"){
+        spawnBurst(0.5,0.3,150,32);
+        setTimeout(()=>spawnBurst(0.28,0.42,80,265),260);
+        setTimeout(()=>spawnBurst(0.72,0.42,80,150),520);
+      }
+    }else{
+      S.phase="event";
+      makeEvent();
+      log("★ <b>Act "+S.act+" cleared!</b> +"+(40+20*S.act)+" gold. An event waits on the road…","combo");
+    }
+  }else if(S.player.hp<=0){
+    S.phase="over";S.won=false;
+    log("☠ Your hero has fallen in Act "+S.act+"…","bad");
+  }
+}
+function randomRelic(){
+  const unowned=RELICS.filter(r=>!S.relics.has(r.id));
+  return unowned.length?pick(unowned):null;
+}
+function draftForm(epicPlus){
+  const pool=epicPlus?POOL.filter(p=>p.rarity==="epic"||p.rarity==="legendary"||p.rarity==="mythic"):POOL;
+  return Object.assign(randomForm(pick(pool)),{uid:uid++});
+}
+function makeEvent(){
+  const unseen=EVENTS.filter(e=>!S.eventsSeen.has(e.id));
+  S.event=pick(unseen.length?unseen:EVENTS);
+  S.eventsSeen.add(S.event.id);
+}
+function chooseEvent(i){
+  const c=S.event&&S.event.choices[i];if(!c)return;
+  if(c.gold&&S.gold<c.gold){log("◉ Not enough gold ("+c.gold+" needed).","bad");render();return;}
+  if(c.gold)S.gold-=c.gold;
+  const giveRelic=()=>{
+    const r=randomRelic();
+    if(r){gainRelic(r);log("✦ Relic gained: <b>"+r.name+"</b> ("+r.desc+"). "+S.relics.size+"/48.","combo");}
+    else{S.gold+=60;log("◉ Every relic owned — +60 gold instead.","combo");}
+    addScore(200);
+  };
+  const giveCard=epicPlus=>{
+    const card=draftForm(epicPlus);collectForm(card);
+    S.keptCards.push(card);
+    S.player.deck.push(card);shuffle(S.player.deck);
+    log("✦ <b>"+card.name+"</b> joins your deck! Codex "+S.codex.size+"/720.","good");addScore(150);
+  };
+  switch(c.fx){
+    case "heal12":healHero(S.player,12);log("✚ You rest at the event: +12 HP.","good");break;
+    case "buyRelic":giveRelic();break;
+    case "draftCard":giveCard(false);break;
+    case "bloodRelic":S.player.hp=Math.max(1,S.player.hp-5);giveRelic();break;
+    case "loot":S.gold+=70;S.player.shield+=4;log("◉ Looted: +70 gold, +4 shield.","combo");break;
+    case "infuseDeck":{
+      const idx=S.player.deck.length?Math.floor(rnd()*S.player.deck.length):-1;
+      if(idx>=0){
+        const old=S.player.deck[idx];
+        const proto=POOL[old.poolId];
+        const fresh=Object.assign(infuse(proto,Math.floor(rnd()*12)),{uid:old.uid});
+        S.player.deck[idx]=fresh;collectForm(fresh);S.keptCards.push(fresh);
+        log("♨ <b>"+old.name+"</b> re-infused into <b>"+fresh.name+"</b>!","combo");
+      }else giveCard(false);
+      break;}
+    case "ward":S.player.shield+=8;S.player.maxhp+=6;S.player.hp+=6;
+      log("⬢ Ward taken: +8 shield, +6 max HP.","good");break;
+    case "sellMemory":S.gold+=90;S.player.hp=Math.max(1,S.player.hp-3);
+      log("◉ Memory sold: +90 gold, −3 HP.","combo");break;
+    case "draftEpic":giveCard(true);break;
+  }
+  S.event=null;S.phase="reward";
+  makeRewards();
+  log("✦ Now <b>draft 1 of 3 infused forms</b> for Act "+(S.act+1)+".","info");
+  render();
+}
+function makeRewards(){
+  /* the between-act draft: 3 infused forms, keep 1 (720-form pool) */
+  const seen=new Set();S.rewards=[];
+  while(S.rewards.length<3){
+    const card=draftForm(true);
+    if(seen.has(card.formId))continue;
+    seen.add(card.formId);
+    S.rewards.push({kind:"card",icon:card.glyph,color:suitOf(card.suit).color,
+      title:card.name,
+      desc:card.cost+" mana · "+card.atk+"/"+card.hp+" · "+suitOf(card.suit).glyph+" "+card.text+" — into your deck & codex.",
+      card});
+  }
+}
+function chooseReward(i){
+  const r=S.rewards[i];if(!r)return;
+  collectForm(r.card);
+  S.keptCards.push(r.card);
+  S.player.deck.push(r.card);shuffle(S.player.deck);
+  log("✦ Drafted <b>"+r.title+"</b>! Codex "+S.codex.size+"/720 forms.","good");addScore(150);
+  S.rewards=[];
+  startAct(S.act+1,false);
+  render();
+}
+function beginTurn(side){
+  side.maxmana=Math.min(10,side.maxmana+1);
+  side.mana=side.maxmana;
+  side.board.forEach(m=>{if(m)m.ready=true;});
+  if(side.poison>0){
+    log("☠ Poison ticks <b>"+side.poison+"</b> on "+(side.isPlayer?"your":"foe")+" hero.","bad");
+    damageHero(side,side.poison,side.isPlayer?S.enemy:S.player,"poison");
+    side.poison=Math.max(0,side.poison-1);
+  }
+  const chaliceTier=side.isPlayer?relicTier("chalice"):0;
+  if(chaliceTier)healHero(side,2*chaliceTier);
+  if(!side.isPlayer&&S.act===3&&S.foes[2].boss){
+    if(S.foes[2].trait==="heal")healHero(side,S.foes[2].name.includes("GOD")?3:2);
+    if(S.foes[2].trait==="blast"){
+      log("☄ <b>"+S.enemy.name+"</b> blasts your board for 1!","bad");
+      S.player.board.forEach((m,i)=>{if(m)damageMinion(S.player,i,1,S.enemy);});
+    }
+  }
+  draw(side,1);
+}
+function endPlayerTurn(){
+  if(S.phase!=="player")return;
+  /* the Emberfall meter survives the turn: finish the chain next turn,
+     or break it with an off-suit card and lose the skyfall */
+  S.phase="ai";S.selected=-1;
+  log("— Foe turn —"+(S.chain>=2?" Emberfall meter holds at <b>×"+S.chain+"/5</b>.":""),"info");
+  render();
+  setTimeout(aiTurn,SHOT?0:650);
+}
+function aiTurn(){
+  const ai=S.enemy;
+  beginTurn(ai);
+  if(S.phase==="over"){render();return;}
+  render();
+  let steps=0;
+  const step=()=>{
+    if(S.phase==="over"||S.phase==="reward"||S.phase==="event"){render();return;}
+    steps++;
+    /* play the most expensive affordable card while a slot is free */
+    const playable=ai.hand.map((c,i)=>[c,i]).filter(([c])=>c.cost<=ai.mana)
+      .sort((a,b)=>b[0].cost-a[0].cost);
+    if(playable.length&&ai.board.includes(null)&&steps<14){
+      playCard(ai,playable[0][1]);render();
+      setTimeout(step,SHOT?0:520);return;
+    }
+    /* attack with each ready minion */
+    const readySlot=ai.board.findIndex(m=>m&&m.ready);
+    if(readySlot>=0&&steps<22){
+      const m=ai.board[readySlot];
+      const guards=S.player.board.map((x,i)=>[x,i]).filter(([x])=>x&&x.ability==="guard");
+      const killable=S.player.board.map((x,i)=>[x,i]).filter(([x])=>x&&x.hp<=m.atk)
+        .sort((a,b)=>b[0].atk-a[0].atk);
+      if(guards.length)attack(ai,readySlot,"minion",guards[0][1]);
+      else if(killable.length&&rnd()<0.75)attack(ai,readySlot,"minion",killable[0][1]);
+      else if(boardMinions(S.player).length&&rnd()<0.3){
+        const targets=S.player.board.map((x,i)=>i).filter(i=>S.player.board[i]);
+        attack(ai,readySlot,"minion",pick(targets));
+      }else attack(ai,readySlot,"hero",-1);
+      render();
+      setTimeout(step,SHOT?0:520);return;
+    }
+    /* hand back to the player */
+    S.turn++;S.phase="player";
+    beginTurn(S.player);
+    log("— <b>Your turn "+S.turn+"</b> · mana "+S.player.mana+"/"+S.player.maxmana+" —","info");
+    render();
+  };
+  setTimeout(step,SHOT?0:420);
+}
+
+/* ---------- rendering ---------- */
+const HERO_SVG={
+ player:'<svg viewBox="0 0 48 48"><defs><radialGradient id="pg" cx="50%" cy="30%"><stop offset="0%" stop-color="#fde68a"/><stop offset="100%" stop-color="#b45309"/></radialGradient></defs><path d="M24 4 L34 16 L31 30 L17 30 L14 16 Z" fill="url(#pg)"/><path d="M24 4 L27 13 L21 13 Z" fill="#fff7cc"/><rect x="18" y="19" width="12" height="3.4" rx="1.6" fill="#1e1b4b"/><path d="M8 48 Q10 33 24 32 Q38 33 40 48 Z" fill="#312e81"/><path d="M17 48 L24 36 L31 48 Z" fill="#f59e0b"/><circle cx="24" cy="41" r="3" fill="#ffd34d"/></svg>',
+ enemy:'<svg viewBox="0 0 48 48"><defs><radialGradient id="eg" cx="50%" cy="30%"><stop offset="0%" stop-color="#fca5a5"/><stop offset="100%" stop-color="#7f1d1d"/></radialGradient></defs><path d="M10 6 Q16 14 18 20 L13 24 Q8 15 10 6Z" fill="#450a0a"/><path d="M38 6 Q32 14 30 20 L35 24 Q40 15 38 6Z" fill="#450a0a"/><ellipse cx="24" cy="24" rx="12" ry="13" fill="url(#eg)"/><circle cx="19" cy="22" r="2.6" fill="#fde047"/><circle cx="29" cy="22" r="2.6" fill="#fde047"/><path d="M17 32 L20 36 L23 32 L26 36 L29 32 L31 35 L24 39 L17 35Z" fill="#fff7cc"/><path d="M6 48 Q12 38 24 38 Q36 38 42 48Z" fill="#450a0a"/></svg>',
+};
+function crystals(side){
+  let h="";
+  for(let i=1;i<=10;i++){
+    h+='<span class="crys '+(i<=side.mana?"on":(i<=side.maxmana?"max":""))+'"></span>';
+  }
+  return h;
+}
+function heroHTML(side){
+  const foe=!side.isPlayer;
+  const name=foe?S.enemy.name:"Kael, Ember Knight";
+  const title=foe?S.enemy.title:"YOUR HERO · CHAIN-COMBO DUELIST";
+  const pct=Math.max(0,Math.min(100,side.hp/side.maxhp*100));
+  const targetable=foe&&S.selected>=0&&S.phase==="player"&&!hasGuard(S.enemy);
+  return '<div class="portrait">'+(foe?HERO_SVG.enemy:HERO_SVG.player)+'</div>'
+    +'<div class="hname"><b>'+name+'</b><span>'+title+'</span></div>'
+    +'<div class="hpwrap"><div class="hpbar"><div class="hpfill" style="width:'+pct+'%"></div>'
+    +'<div class="hpnum">♥ '+Math.max(0,side.hp)+' / '+side.maxhp+' HP</div></div>'
+    +'<div class="badges">'
+    +(side.shield>0?'<span class="badge shield" title="Shield absorbs damage">⬢ SHIELD '+side.shield+'</span>':"")
+    +(side.poison>0?'<span class="badge poison" title="Poison ticks each turn">☠ POISON '+side.poison+'</span>':"")
+    +'<span class="badge deck">▦ DECK '+side.deck.length+'</span>'
+    +'<span class="badge deck">✋ '+side.hand.length+'</span>'
+    +'<span class="badge armor">✕ DISC '+side.discard+'</span>'
+    +'</div></div>'
+    +'<div class="mana"><div class="mlab">MANA <span class="mananum">'+side.mana+'/'+side.maxmana+'</span></div>'
+    +'<div class="crystals">'+crystals(side)+'</div></div>'
+    +(foe?'<div class="foehand" title="Foe hand: '+side.hand.length+' face-down cards"><div class="backs">'
+      +Array.from({length:Math.min(7,side.hand.length)},()=>'<span class="back"></span>').join("")
+      +'</div><small>FOE HAND ×'+side.hand.length+'</small></div>':"")
+    +(foe
+      ?'<div class="turntag '+(S.phase==="ai"?"foe":"you")+'">'+(S.phase==="ai"?"● FOE TURN":S.phase==="player"?"○ YOUR MOVE":"★ "+S.phase.toUpperCase())+'</div>'
+      :'<button class="btn" id="endTurnBtn" '+(S.phase!=="player"?"disabled":"")+'>END TURN ▸</button>');
+}
+function cardHTML(c,opts){
+  opts=opts||{};
+  const suit=suitOf(c.suit);
+  const tags=[];
+  if(opts.board){
+    if(c.ability==="guard")tags.push('<span class="mtag guard">♜ GUARD</span>');
+    if(opts.mine&&c.ready)tags.push('<span class="mtag ready">⚔ READY</span>');
+    if(opts.mine&&!c.ready&&S.phase==="player")tags.push('<span class="mtag sick">… WAIT</span>');
+    if(c.poisoned>0)tags.push('<span class="mtag poison">☠ '+c.poisoned+'</span>');
+  }
+  const cls=["card","s-"+c.suit,"r-"+c.rarity];
+  if(opts.cls)cls.push(opts.cls);
+  if(c.justPlayed)cls.push("pop");
+  if(c.flash)cls.push("hitflash");
+  if(c.lunge)cls.push(opts.mine?"lunge":"lungeDown");
+  return '<div class="'+cls.join(" ")+'" '+(opts.attrs||"")+' title="'+c.name+' — '+c.text+'">'
+    +'<div class="cost'+(opts.short?" short":"")+'">'+c.cost+'</div>'
+    +(c.infusion?'<div class="infusionTag">'+INFUSIONS[c.infusionIdx].icon+" "+INFUSIONS[c.infusionIdx].name.toUpperCase()+"</div>":"")
+    +'<div class="rarity" style="color:'+(c.rarity==="mythic"?"#fda4af":c.rarity==="legendary"?"#fde68a":c.rarity==="epic"?"#e9d5ff":c.rarity==="rare"?"#bae6fd":"#e2e8f0")+'">'+c.rarityLabel+'</div>'
+    +'<div class="cname">'+c.name.split(" · ")[0]+'</div>'
+    +'<div class="art"><span class="glyph" style="color:#ffffff;filter:drop-shadow(0 0 9px '+suit.color+')">'+c.glyph+'</span>'
+    +'<span class="suitbig" style="color:'+suit.color+'">'+suit.glyph+'</span></div>'
+    +'<div class="ability">'+(c.text.includes(" · ")?c.text.split(" · ").slice(1).join(" · "):c.text)+'</div>'
+    +(tags.length?'<div class="tagrow">'+tags.join("")+'</div>':"")
+    +'<div class="atk'+(c.buffed?" buffed":"")+'">'+c.atk+'</div>'
+    +'<div class="chp'+(opts.board&&c.hp<c.maxhp?" hurt":"")+'">'+c.hp+'</div>'
+    +'</div>';
+}
+function boardHTML(side){
+  const mine=side.isPlayer;
+  return side.board.map((m,i)=>{
+    if(!m)return '<div class="slot"><span class="plus">+</span><small>'+(mine?"YOUR SLOT ":"FOE SLOT ")+(i+1)+'</small></div>';
+    let cls="";
+    if(mine&&m.ready&&S.phase==="player")cls+=" canattack";
+    if(mine&&S.selected===i)cls+=" selected";
+    if(!mine&&S.selected>=0&&S.phase==="player"&&(!hasGuard(S.enemy)||m.ability==="guard"))cls+=" targetable";
+    return cardHTML(m,{board:true,mine,cls,attrs:'data-board="'+(mine?"p":"e")+'" data-slot="'+i+'"'});
+  }).join("");
+}
+function renderFloaters(){
+  document.querySelectorAll(".floater").forEach(e=>e.remove());
+  const arena=$("arena");
+  S.floaters.forEach(f=>{
+    const d=document.createElement("div");
+    d.className="floater"+(f.static?" static":"");
+    d.textContent=f.text;
+    d.style.cssText="left:"+f.x+"%;top:"+f.y+"%;color:"+f.color+";font-size:"+(f.big?34:24)+"px";
+    arena.appendChild(d);
+  });
+}
+function render(){
+  /* header */
+  $("hAct").textContent="ACT "+S.act+"/3";
+  $("hTurn").textContent="TURN "+S.turn;
+  $("hScore").textContent=S.score.toLocaleString("en-US");
+  $("hBest").textContent="×"+S.bestChain;
+  $("hGold").textContent=S.gold;
+  /* act map */
+  $("actMap").innerHTML=S.foes.map((f,i)=>{
+    const n=i+1,state=n<S.act?"done":n===S.act?"now":"";
+    return (i?'<span class="actarrow">▸</span>':"")
+      +'<div class="actnode '+state+(n===3?" boss":"")+'">'+(n<S.act?"✓":n)+'<small>'+(n===3?"BOSS":"ACT "+n)+'<br>'+f.hp+' HP</small></div>';
+  }).join("");
+  $("foeLine").innerHTML="Now: <b>"+S.enemy.name+"</b><br>Boss: <b>"+S.foes[2].name+"</b> — "+S.foes[2].traitText;
+  /* relics: owned only, out of the 48-relic pool */
+  $("relicCount").textContent="— "+S.relics.size+" / 48";
+  const ownedRelics=RELICS.filter(r=>S.relics.has(r.id));
+  $("relicGrid").innerHTML=ownedRelics.map(r=>
+    '<div class="relic owned" title="'+r.name+" — "+r.desc+'">'
+    +'<span class="ric">'+r.icon+'</span><span><b>'+r.name+'</b><span>'+r.desc+'</span></span></div>').join("")
+    +(ownedRelics.length<2?'<div class="relic"><span class="ric">?</span><span><b>Undiscovered</b><span>events grant relics</span></span></div>':"");
+  /* deck + stats */
+  $("stDeck").textContent=S.player.deck.length;
+  $("stHand").textContent=S.player.hand.length+" / 10";
+  $("stDiscard").textContent=S.player.discard;
+  $("stGold").textContent=S.gold;
+  $("stCodex").textContent=S.codex.size+"/720";
+  $("stPlayed").textContent=S.stats.played;
+  $("stKills").textContent=S.stats.kills;
+  $("stDamage").textContent=S.stats.damage;
+  $("stHeal").textContent=S.stats.heal;
+  $("stBursts").textContent=S.stats.bursts;
+  $("stFalls").textContent=S.stats.falls;
+  /* suit tiles */
+  $("suitTiles").innerHTML=SUITS.map(s=>
+    '<div class="suittile'+(S.lastSuit===s.id&&S.chain>=1&&S.phase==="player"?" hot":"")+'" style="color:'+s.color+'">'
+    +'<span class="sg">'+s.glyph+'</span><b style="color:#fff">'+S.suitPlayed[s.id]+'</b></div>').join("");
+  /* log */
+  $("logList").innerHTML=S.log.map(l=>'<div class="logline '+l.cls+'">'+l.html+'</div>').join("");
+  /* heroes + boards */
+  $("enemyHero").innerHTML=heroHTML(S.enemy);
+  $("enemyHero").className="hero enemy"+(S.selected>=0&&S.phase==="player"&&!hasGuard(S.enemy)?" targetable":"");
+  $("playerHero").innerHTML=heroHTML(S.player);
+  $("enemyBoard").innerHTML=boardHTML(S.enemy);
+  $("playerBoard").innerHTML=boardHTML(S.player);
+  /* Emberfall meter: chain five cards and the sky falls on both boards */
+  const mult=Math.max(1,S.chain);
+  const cm=$("comboMult");
+  cm.textContent="×"+mult;
+  cm.className=mult>=5?"max":mult>=2?"hot":"";
+  cm.id="comboMult";
+  $("comboTitle").textContent="EMBERFALL ×"+S.chain+"/5";
+  $("comboHint").innerHTML=S.chain>=5
+    ?"☄ <b>the sky fell on both boards!</b>"
+    :S.chain>=4
+    ?"ONE more <b>"+suitOf(S.lastSuit).glyph+"</b> — <b>the sky falls on both boards!</b>"
+    :S.chain>=1
+    ?"Next <b>"+suitOf(S.lastSuit).glyph+" "+suitOf(S.lastSuit).name+"</b> → ×"+Math.min(5,S.chain+1)+" · sky falls at ×5"
+    :"Chain five cards — the sky falls on both boards!";
+  $("pips").innerHTML=[1,2,3,4,5].map(n=>'<span class="pip'+(n<=mult&&S.chain>=1?" on":"")+'">×'+n+'</span>').join("");
+  /* foe intent */
+  const foeAtk=boardMinions(S.enemy).reduce((a,m)=>a+m.atk,0);
+  const myAtk=boardMinions(S.player).reduce((a,m)=>a+m.atk,0);
+  $("intent").innerHTML=S.phase==="player"
+    ?"Foe board <b>"+foeAtk+" ATK</b> · your board <b>"+myAtk+" ATK</b> · codex <b>"+S.codex.size+"/720</b><br>"
+      +(S.chain>=3?"☄ <b>Skyfall at ×5:</b> 4 dmg to EVERY minion + 3 to both heroes — yours too!"
+        :hasGuard(S.enemy)?"♜ A <b>Guard</b> blocks direct attacks!":"No Guard — your minions can strike the hero!")
+    :S.phase==="ai"?"<b>"+S.enemy.name+"</b> is plotting…<br>Emberfall meter holds at ×"+Math.max(1,S.chain)+"/5 ▸"
+    :S.phase==="event"?"<b>Act cleared!</b> Choose how the event ends below ▾"
+    :S.phase==="reward"?"<b>Draft!</b> Pick 1 of 3 infused forms below ▾"
+    :S.won?"<b>★ CAMPAIGN COMPLETE ★</b>":"<b>Defeat</b> — restart and chain harder!";
+  /* hand */
+  const hand=$("hand");
+  if(S.player.hand.length===0){
+    hand.innerHTML='<div class="handempty">Hand empty — END TURN to draw ▸</div>';
+  }else{
+    hand.innerHTML=S.player.hand.map((c,i)=>{
+      const afford=c.cost<=S.player.mana&&S.player.board.includes(null)&&S.phase==="player";
+      const chainNext=S.lastSuit===c.suit&&S.chain>=1;
+      return cardHTML(c,{cls:(afford?"playable":"unaffordable"),
+        short:c.cost>S.player.mana,
+        attrs:'data-hand="'+i+'" style="'+(chainNext&&afford?"box-shadow:0 0 0 3px #ffd34d,0 0 22px rgba(255,180,0,.95)":"")+'"'});
+    }).join("");
+  }
+  $("handLabel").textContent=S.phase==="player"
+    ?"YOUR HAND — CLICK A GLOWING CARD TO PLAY IT"+(S.chain>=1?" · EMBERFALL "+suitOf(S.lastSuit).glyph+" ×"+S.chain+"/5":"")
+    :"YOUR HAND";
+  /* event / draft panel */
+  const rp=$("rewardPanel");
+  if(S.phase==="event"&&S.event){
+    rp.className="show";
+    rp.innerHTML="<h2>"+S.event.icon+" EVENT — "+S.event.name.toUpperCase()+" "+S.event.icon+"</h2>"
+      +"<p>"+S.event.text+" · You have ◉ "+S.gold+" gold · ♥ "+Math.max(0,S.player.hp)+"/"+S.player.maxhp+" HP</p>"
+      +'<div class="rewardRow">'+S.event.choices.map((c,i)=>
+        '<button class="reward" data-event="'+i+'"'+(c.gold&&S.gold<c.gold?" disabled style=\"opacity:.45\"":"")+'><span class="ric2" style="color:#fbbf24">'+c.icon+"</span>"
+        +"<b>"+c.title+"</b><span>"+c.desc+"</span></button>").join("")+"</div>";
+  }else if(S.phase==="reward"&&S.rewards.length){
+    rp.className="show";
+    rp.innerHTML="<h2>★ DRAFT — KEEP 1 OF 3 INFUSED FORMS ★</h2>"
+      +"<p>Next: Act "+(S.act+1)+" · "+S.foes[S.act].name+" ("+S.foes[S.act].hp+" HP) · codex "+S.codex.size+"/720 · you heal +6 between acts</p>"
+      +'<div class="rewardRow">'+S.rewards.map((r,i)=>
+        '<button class="reward" data-reward="'+i+'"><span class="ric2" style="color:'+r.color+'">'+r.icon+"</span>"
+        +"<b>"+r.title+"</b><span>"+r.desc+"</span></button>").join("")+"</div>";
+  }else{rp.className="";rp.innerHTML="";}
+  /* end banner */
+  const bn=$("banner");
+  if(S.phase==="over"){
+    bn.className="show";
+    bn.innerHTML=S.won
+      ?"<h1>★ VICTORY ★</h1><p>"+S.enemy.name+" falls! Final score <b>"+S.score.toLocaleString("en-US")
+        +"</b> · best chain ×"+S.bestChain+" · "+S.stats.kills+" slain · "+S.relics.size+"/48 relics · codex "+S.codex.size+"/720</p>"
+        +'<button class="btn" id="againBtn">↻ PLAY AGAIN</button>'
+      :"<h1>DEFEAT</h1><p>"+S.enemy.name+" wins Act "+S.act+". Score <b>"+S.score.toLocaleString("en-US")
+        +"</b> · best chain ×"+S.bestChain+" · "+S.stats.kills+" slain · codex "+S.codex.size+"/720</p>"
+        +'<button class="btn" id="againBtn">↻ TRY AGAIN</button>';
+    const ab=$("againBtn");if(ab)ab.onclick=()=>{newRun(SEED+ri(1,9999));render();};
+  }else{bn.className="";bn.innerHTML="";}
+  /* codex overlay: 12 infusions × 60 base cards = 720 collectible forms */
+  const cx=$("codex");
+  if(S.codexOpen){
+    cx.className="show";
+    const perInf=INFUSIONS.map((inf,i)=>{
+      let n=0;S.codex.forEach(f=>{if(f%12===i)n++;});
+      return '<div class="codexInf"><span class="ci">'+inf.icon+'</span><span><b>'+inf.name
+        +' infusion</b><span>'+inf.desc+'</span></span><span class="cc">'+n+'/60</span></div>';
+    }).join("");
+    const recent=[...S.codex].slice(-10).map(f=>{
+      const proto=POOL[Math.floor(f/12)];
+      return proto.name+" · "+INFUSIONS[f%12].name;
+    }).join(" · ");
+    cx.innerHTML="<h2>▦ CODEX — "+S.codex.size+" / 720 CARD FORMS</h2>"
+      +'<div class="sub">60 base cards × 12 ember infusions. Every deck, draft and event card '
+      +"collects its form here. Also in this run: <b>72 foe forms · 12 bosses · 48 relics · 36 events</b>.</div>"
+      +'<div id="codexGrid">'+perInf+"</div>"
+      +'<div id="codexRecent"><b>Latest forms:</b> '+(recent||"none yet — play a card!")+"</div>"
+      +'<div id="codexRecent"><b>12 bosses</b> (one guards Act 3, rotating by seed): '
+      +BOSSES.map(b=>b.name).join(" · ")+"</div>"
+      +'<div id="codexRecent"><b>72 foe forms:</b> 24 foes × 3 act variants '
+      +"(Ashen / Mirebound / Embercrowned) · <b>48 relics:</b> 12 lines × tiers I–IV · "
+      +"<b>36 events:</b> 12 places × 3 omens between acts.</div>"
+      +'<div id="codexRecent"><b>Event road:</b> '
+      +EVENT_PLACES.map(p=>p[1]+" "+p[0]).join(" · ")
+      +" — each with a Kind, Hungry, or Burning omen: rest, pay gold for a relic, "
+      +"offer blood, loot, re-infuse a deck card, take a ward, or draft a form.</div>"
+      +'<button class="btn" id="codexClose">✕ CLOSE CODEX (C)</button>';
+    const cc=$("codexClose");if(cc)cc.onclick=()=>{S.codexOpen=false;render();};
+  }else{cx.className="";cx.innerHTML="";}
+  renderFloaters();
+  /* clear transient flags after paint */
+  setTimeout(()=>{[...S.player.board,...S.enemy.board].forEach(m=>{if(m){m.justPlayed=false;m.flash=false;}});},480);
+  bindDynamic();
+}
+function bindDynamic(){
+  const et=$("endTurnBtn");if(et)et.onclick=endPlayerTurn;
+  document.querySelectorAll("[data-hand]").forEach(el=>{
+    el.onclick=()=>{
+      if(S.phase!=="player")return;
+      const i=+el.dataset.hand,c=S.player.hand[i];
+      if(!c)return;
+      if(c.cost>S.player.mana){log("✋ Not enough mana for <b>"+c.name+"</b> ("+c.cost+" needed).","bad");render();return;}
+      if(!S.player.board.includes(null)){log("✋ Your board is full (5/5)!","bad");render();return;}
+      S.selected=-1;
+      playCard(S.player,i);
+      render();
+    };
+  });
+  document.querySelectorAll("[data-board]").forEach(el=>{
+    el.onclick=()=>{
+      if(S.phase!=="player")return;
+      const slot=+el.dataset.slot;
+      if(el.dataset.board==="p"){
+        const m=S.player.board[slot];
+        if(m&&m.ready){S.selected=S.selected===slot?-1:slot;
+          if(S.selected>=0)log("⚔ <b>"+m.name+"</b> ready — click an enemy target!","info");}
+        else if(m)log("… <b>"+m.name+"</b> cannot attack yet (summoning sickness).","bad");
+        render();
+      }else if(S.selected>=0){
+        const atk=S.selected;S.selected=-1;
+        attack(S.player,atk,"minion",slot);
+        render();
+      }
+    };
+  });
+  $("enemyHero").onclick=()=>{
+    if(S.phase!=="player"||S.selected<0)return;
+    const atk=S.selected;S.selected=-1;
+    attack(S.player,atk,"hero",-1);
+    render();
+  };
+  document.querySelectorAll("[data-reward]").forEach(el=>{
+    el.onclick=()=>chooseReward(+el.dataset.reward);
+  });
+  document.querySelectorAll("[data-event]").forEach(el=>{
+    el.onclick=()=>chooseEvent(+el.dataset.event);
+  });
+}
+$("codexBtn").onclick=()=>{S.codexOpen=!S.codexOpen;render();};
+$("restartBtn").onclick=()=>{newRun(SHOT?SEED:SEED+ri(1,99999));render();};
+document.addEventListener("keydown",e=>{
+  if(e.key>="1"&&e.key<="7"){
+    const el=document.querySelector('[data-hand="'+(+e.key-1)+'"]');
+    if(el)el.click();
+  }
+  else if(e.key==="e"||e.key==="E")endPlayerTurn();
+  else if(e.key==="c"||e.key==="C"){S.codexOpen=!S.codexOpen;render();}
+  else if(e.key==="r"||e.key==="R")$("restartBtn").click();
+});
+
+/* ---------- ember particles (light canvas) ---------- */
+const cv=$("embers"),ctx=cv.getContext("2d");
+let embers=[];
+function sizeCanvas(){
+  cv.width=innerWidth;cv.height=innerHeight;
+  embers=Array.from({length:80},()=>({
+    x:rnd()*cv.width,y:rnd()*cv.height,r:0.8+rnd()*2.6,
+    v:0.25+rnd()*0.9,drift:(rnd()-0.5)*0.5,hue:18+rnd()*34,a:0.35+rnd()*0.6}));
+}
+addEventListener("resize",sizeCanvas);
+/* celebration bursts: combo milestones and the boss kill erupt in sparks */
+let bursts=[];
+function spawnBurst(fx,fy,count,hueBase){
+  for(let i=0;i<count;i++){
+    const ang=rnd()*6.283,spd=1.2+rnd()*4.6;
+    bursts.push({x:fx*cv.width,y:fy*cv.height,
+      vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-1.6,
+      r:1.4+rnd()*3.2,life:1,decay:0.012+rnd()*0.02,
+      hue:hueBase+rnd()*46});
+  }
+  const fl=$("flash");
+  fl.classList.remove("go");void fl.offsetWidth;fl.classList.add("go");
+  const cm=$("comboMult");
+  cm.classList.remove("celebrate");void cm.offsetWidth;cm.classList.add("celebrate");
+}
+function tickEmbers(){
+  ctx.clearRect(0,0,cv.width,cv.height);
+  embers.forEach(p=>{
+    p.y-=p.v;p.x+=p.drift+Math.sin(p.y*0.02)*0.3;
+    if(p.y<-6){p.y=cv.height+6;p.x=rnd()*cv.width;}
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);
+    ctx.fillStyle="hsla("+p.hue+",100%,62%,"+p.a+")";
+    ctx.shadowColor="hsla("+p.hue+",100%,55%,.9)";ctx.shadowBlur=9;ctx.fill();
+  });
+  bursts=bursts.filter(b=>b.life>0);
+  bursts.forEach(b=>{
+    b.x+=b.vx;b.y+=b.vy;b.vy+=0.07;b.vx*=0.985;b.life-=b.decay;
+    if(b.life<=0)return;
+    ctx.beginPath();ctx.arc(b.x,b.y,Math.max(0.1,b.r*b.life),0,6.283);
+    ctx.fillStyle="hsla("+b.hue+",100%,64%,"+Math.max(0,b.life)+")";
+    ctx.shadowColor="hsla("+b.hue+",100%,55%,.95)";ctx.shadowBlur=13;ctx.fill();
+  });
+  ctx.shadowBlur=0;
+  requestAnimationFrame(tickEmbers);
+}
+
+/* ---------- deterministic screenshot scenes ---------- */
+function forceMinion(side,poolName,slot,hpOverride,atkBonus,ready,infIdx){
+  const proto=POOL.find(p=>p.name===poolName)||POOL[0];
+  const form=infuse(proto,infIdx==null?slot%12:infIdx);
+  const m=Object.assign({},form,{uid:uid++,maxhp:form.hp+(hpOverride?2:0),
+    ready:!!ready,justPlayed:false,flash:false,buffed:!!atkBonus,poisoned:0});
+  if(hpOverride)m.hp=hpOverride;
+  if(atkBonus)m.atk+=atkBonus;
+  side.board[slot]=m;return m;
+}
+function forceHand(side,names){
+  side.hand=names.map((n,i)=>{
+    const proto=POOL.find(p=>p.name===n)||POOL[0];
+    const card=Object.assign(infuse(proto,(i*5+2)%12),{uid:uid++});
+    if(side.isPlayer)collectForm(card);
+    return card;
+  });
+}
+function stageCodex(target){
+  /* staged late-run collection for the dossier scenes */
+  for(let i=0;S.codex.size<target&&i<720;i++)S.codex.add((i*197+11)%720);
+}
+function setupShot(mode){
+  newRun(SEED);
+  if(mode==="start"){
+    /* Act 3 boss duel with the 720-form codex open over the arena:
+       boss hero + full foe board + foe hand backs stay visible left. */
+    S.act=3;S.turn=8;S.phase="player";S.codexOpen=true;
+    S.enemy.name=S.foes[2].name;S.enemy.title=S.foes[2].title;
+    S.enemy.maxhp=S.foes[2].hp;S.enemy.hp=31;S.enemy.shield=4;S.enemy.poison=2;
+    S.enemy.mana=6;S.enemy.maxmana=9;S.enemy.discard=9;
+    S.player.hp=21;S.player.shield=3;S.player.poison=1;
+    S.player.mana=8;S.player.maxmana=8;S.player.discard=7;
+    S.player.deck=S.player.deck.slice(0,13);
+    S.enemy.deck=S.enemy.deck.slice(0,11);
+    S.gold=142;stageCodex(186);
+    ["heart2","crown1","venom2","pyre1","aegis2","tome1","frost1","sun1"].forEach(id=>S.relics.add(id));
+    forceMinion(S.enemy,"Ember Sun Paladin",0,10,0,false);
+    forceMinion(S.enemy,"Ancient Storm Djinn",1,7,1,false);
+    forceMinion(S.enemy,"Ember Blood Berserker",2,5,2,false);
+    forceMinion(S.enemy,"Rune Grave Revenant",3,8,0,false);
+    forceMinion(S.enemy,"Swift Frost Archer",4,3,0,false);
+    forceMinion(S.player,"Ancient Aegis Golem",0,9,0,true);
+    forceMinion(S.player,"Ember Pyre Mage",1,6,2,true);
+    forceMinion(S.player,"Rune Storm Djinn",2,7,1,true);
+    forceMinion(S.player,"Ancient Dawn Cleric",3,7,0,false);
+    /* slot 5 open: the 7-card hand stays playable and glowing */
+    forceHand(S.player,["Ember Storm Djinn","Ancient Frost Archer","Rune Pyre Mage",
+      "Ember Blood Berserker","Ancient Sun Paladin","Swift Rune Scribe","Rune Venom Sprite"]);
+    forceHand(S.enemy,["Ember Grave Revenant","Ancient Pyre Mage","Rune Storm Djinn",
+      "Swift Thorn Warden","Ember Dawn Cleric","Ancient Frost Archer"]);
+    S.chain=3;S.lastSuit="diamond";S.bestChain=5;
+    S.suitPlayed={spade:7,heart:9,diamond:8,club:5};
+    S.stats={played:27,kills:15,damage:102,heal:18,bursts:9,falls:1};
+    S.score=7640;
+    S.selected=2;
+    S.log=[
+      {html:"☄ <b>EMBERFALL ×3/5!</b> Chain ♦ Diamonds — sky falls at ×5!",cls:"combo"},
+      {html:"⚔ <b>Ember Pyre Mage</b> (8 ATK) is READY — pick a target!",cls:"good"},
+      {html:"☠ Poison ticks <b>2</b> on the boss: 31 HP left.",cls:"bad"},
+      {html:"♜ <b>Ember Sun Paladin</b> guards — attack it first!",cls:"info"},
+      {html:"▦ Codex open: <b>"+S.codex.size+"/720</b> infused forms collected.",cls:"info"},
+      {html:"— <b>Your turn 8</b> · mana 8/8 — boss fight!",cls:"info"},
+    ];
+    S.floaters=[
+      {text:"EMBERFALL ×3",color:"#ffd34d",x:26,y:37.5,big:true,static:true,id:uid++},
+      {text:"-7",color:"#fb7185",x:26,y:22,big:true,static:true,id:uid++},
+    ];
+    return;
+  }
+  if(mode==="play"){
+    /* COVER: late-game Act 3 boss duel, Emberfall meter at ×4/5 — one
+       more ♥ Heart and the sky falls on BOTH boards. Full hands, full
+       foe board, infused forms everywhere, codex/relics/gold on show. */
+    S.act=3;S.turn=9;S.phase="player";
+    S.enemy.name=S.foes[2].name;S.enemy.title=S.foes[2].title;
+    S.enemy.maxhp=S.foes[2].hp;S.enemy.hp=19;S.enemy.shield=3;S.enemy.poison=2;
+    S.enemy.mana=5;S.enemy.maxmana=9;S.enemy.discard=11;
+    S.player.hp=23;S.player.shield=5;S.player.poison=1;
+    S.player.mana=8;S.player.maxmana=8;S.player.discard=9;
+    S.player.deck=S.player.deck.slice(0,14);
+    S.enemy.deck=S.enemy.deck.slice(0,12);
+    S.gold=186;stageCodex(214);
+    ["heart2","crown2","venom1","pyre2","aegis1","boots1","frost2","coin1"].forEach(id=>S.relics.add(id));
+    forceMinion(S.enemy,"Ancient Sun Paladin",0,9,0,false);
+    forceMinion(S.enemy,"Rune Pyre Mage",1,3,1,false);
+    forceMinion(S.enemy,"Ember Grave Revenant",2,6,0,false);
+    forceMinion(S.enemy,"Swift Venom Sprite",3,2,0,false);
+    forceMinion(S.enemy,"Rune Storm Djinn",4,5,2,false);
+    forceMinion(S.player,"Ancient Ember Knight",0,5,3,true);
+    forceMinion(S.player,"Ember Blood Berserker",1,4,1,true);
+    forceMinion(S.player,"Rune Aegis Golem",2,8,0,true);
+    forceMinion(S.player,"Swift Dawn Cleric",3,4,0,false);
+    /* slot 5 left open so the hand can still be played */
+    forceHand(S.player,["Ember Pyre Mage","Rune Ember Knight","Swift Storm Djinn",
+      "Ancient Dawn Cleric","Ember Sun Paladin","Rune Venom Sprite","Swift Rune Scribe"]);
+    forceHand(S.enemy,["Rune Thorn Warden","Swift Pyre Mage","Ancient Grave Revenant","Rune Dawn Cleric","Ember Storm Djinn","Swift Venom Sprite"]);
+    S.chain=4;S.lastSuit="heart";S.bestChain=5;
+    S.suitPlayed={spade:6,heart:11,diamond:7,club:5};
+    S.stats={played:29,kills:16,damage:118,heal:19,bursts:11,falls:2};
+    S.score=8940;
+    S.selected=1;
+    S.log=[
+      {html:"☄ <b>EMBERFALL ×4/5!</b> One more ♥ Heart and <b>the sky falls on both boards</b>!",cls:"combo"},
+      {html:"✦ Ember Pyre Mage burst <b>5</b> to the boss hero!",cls:"combo"},
+      {html:"⚔ <b>Ember Blood Berserker</b> (9 ATK) is READY — pick a target!",cls:"good"},
+      {html:"☠ Poison ticks <b>2</b> on the boss: 19 HP left.",cls:"bad"},
+      {html:"♜ <b>Ancient Sun Paladin</b> guards — attack it first!",cls:"info"},
+      {html:"▦ Codex <b>"+S.codex.size+"/720</b> forms · ◉ 186 gold · 10/48 relics.",cls:"info"},
+      {html:"— <b>Your turn 9</b> · mana 8/8 — finish the ♥ chain!",cls:"info"},
+    ];
+    S.floaters=[
+      {text:"EMBERFALL ×4",color:"#ffd34d",x:63,y:37.5,big:true,static:true,id:uid++},
+      {text:"-9",color:"#fb7185",x:36,y:22,big:true,static:true,id:uid++},
+      {text:"+6 HP",color:"#4ade80",x:36,y:53.5,big:false,static:true,id:uid++},
+      {text:"-4",color:"#fbbf24",x:63,y:24,big:false,static:true,id:uid++},
+    ];
+    return;
+  }
+  if(mode==="end"){
+    /* boss victory: VICTORY banner + the 3-form infused draft on display */
+    S.act=3;S.turn=11;S.phase="over";S.won=true;
+    S.enemy.name=S.foes[2].name;S.enemy.title=S.foes[2].title;
+    S.enemy.maxhp=S.foes[2].hp;S.enemy.hp=0;S.enemy.shield=0;S.enemy.poison=3;
+    S.enemy.mana=0;S.enemy.maxmana=10;S.enemy.discard=14;
+    S.player.hp=17;S.player.shield=8;S.player.mana=3;S.player.maxmana=10;
+    S.player.discard=11;
+    S.player.deck=S.player.deck.slice(0,9);
+    S.enemy.deck=S.enemy.deck.slice(0,7);
+    S.gold=264;stageCodex(237);
+    ["heart2","crown2","venom2","pyre2","aegis2","boots2","frost1","coin2","sun1","tome1"].forEach(id=>S.relics.add(id));
+    forceMinion(S.enemy,"Ember Grave Revenant",1,2,0,false);
+    forceMinion(S.enemy,"Ancient Storm Djinn",3,3,0,false);
+    forceMinion(S.player,"Ember Ember Knight",0,6,4,false);
+    forceMinion(S.player,"Ancient Sun Paladin",1,9,0,false);
+    forceMinion(S.player,"Ember Blood Berserker",2,3,2,false);
+    forceMinion(S.player,"Rune Dawn Cleric",3,5,0,false);
+    forceMinion(S.player,"Ancient Aegis Golem",4,10,0,false);
+    forceHand(S.player,["Ember Storm Djinn","Ancient Pyre Mage","Rune Sun Paladin","Swift Dawn Cleric"]);
+    forceHand(S.enemy,["Rune Grave Revenant","Swift Venom Sprite"]);
+    S.chain=5;S.lastSuit="heart";S.bestChain=5;
+    S.suitPlayed={spade:9,heart:12,diamond:8,club:7};
+    S.stats={played:36,kills:21,damage:148,heal:24,bursts:13,falls:3};
+    S.score=12940;
+    S.log=[
+      {html:"★ <b>"+S.enemy.name+" FALLS!</b> Campaign complete!",cls:"combo"},
+      {html:"☄ Final <b>EMBERFALL ×5</b> — the sky fell on both boards!",cls:"combo"},
+      {html:"⚔ <b>Ember Blood Berserker</b> struck for <b>10</b>!",cls:"good"},
+      {html:"☠ 21 minions slain · 3 Emberfalls across 3 acts.",cls:"info"},
+      {html:"✦ 12 / 48 relics · codex <b>"+S.codex.size+"/720</b> forms.",cls:"good"},
+      {html:"◉ Final score <b>12,940</b> · 264 gold — best chain ×5.",cls:"combo"},
+    ];
+    S.floaters=[
+      {text:"-10",color:"#fb7185",x:50,y:10,big:true,static:true,id:uid++},
+      {text:"☄ EMBERFALL ×5 ☄",color:"#fb7185",x:50,y:37.5,big:true,static:true,id:uid++},
+      {text:"★ +1500",color:"#4ade80",x:68,y:22,big:false,static:true,id:uid++},
+    ];
+    /* show the infused draft choices under the victory banner */
+    S.phase="reward";
+    makeRewards();
+    S.phase="over";
+    const rp=$("rewardPanel");
+    rp.className="show";
+    rp.innerHTML="<h2>★ BOSS HOARD — DRAFT 1 OF 3 INFUSED FORMS ★</h2><p>"+S.enemy.name+" defeated in 11 turns · codex "+S.codex.size+"/720</p>"
+      +'<div class="rewardRow">'+S.rewards.map(r=>
+        '<button class="reward"><span class="ric2" style="color:'+r.color+'">'+r.icon+"</span>"
+        +"<b>"+r.title+"</b><span>"+r.desc+"</span></button>").join("")+"</div>";
+    /* keep panel visible through render() by flagging the scene */
+    S.shotEndRewards=true;
+    return;
+  }
+  if(mode==="defeat"){
+    /* Act 2 defeat: hero fallen, foe board standing, backs still in hand */
+    S.act=2;S.turn=9;S.phase="over";S.won=false;
+    S.enemy.name=S.foes[1].name;S.enemy.title=S.foes[1].title;
+    S.enemy.maxhp=S.foes[1].hp;S.enemy.hp=9;S.enemy.shield=2;S.enemy.poison=3;
+    S.enemy.mana=5;S.enemy.maxmana=9;S.enemy.discard=8;
+    S.player.hp=0;S.player.shield=0;S.player.poison=2;
+    S.player.mana=2;S.player.maxmana=9;S.player.discard=12;
+    S.player.deck=S.player.deck.slice(0,10);
+    S.enemy.deck=S.enemy.deck.slice(0,12);
+    S.gold=38;stageCodex(121);
+    ["heart1","venom1","tome1","pyre1","aegis1","crown1","frost1","coin1"].forEach(id=>S.relics.add(id));
+    forceMinion(S.enemy,"Ancient Sun Paladin",0,8,0,false);
+    forceMinion(S.enemy,"Ember Pyre Mage",1,5,2,false);
+    forceMinion(S.enemy,"Rune Grave Revenant",2,7,0,false);
+    forceMinion(S.enemy,"Ancient Blood Berserker",3,6,2,false);
+    forceMinion(S.enemy,"Swift Venom Sprite",4,3,0,false);
+    forceMinion(S.player,"Rune Aegis Golem",1,4,0,false);
+    forceMinion(S.player,"Swift Dawn Cleric",3,2,0,false);
+    forceHand(S.player,["Ember Storm Djinn","Ancient Frost Archer","Rune Pyre Mage","Swift Rune Scribe"]);
+    forceHand(S.enemy,["Ember Grave Revenant","Ancient Storm Djinn","Rune Dawn Cleric",
+      "Swift Thorn Warden","Ember Blood Berserker"]);
+    S.chain=2;S.lastSuit="heart";S.bestChain=4;
+    S.suitPlayed={spade:6,heart:10,diamond:5,club:4};
+    S.stats={played:24,kills:13,damage:88,heal:14,bursts:7,falls:1};
+    S.score=5120;
+    S.log=[
+      {html:"☠ <b>Kael falls!</b> "+S.enemy.name+" wins Act 2.",cls:"bad"},
+      {html:"⚔ <b>Ancient Blood Berserker</b> struck for <b>9</b> — lethal!",cls:"bad"},
+      {html:"☄ The last <b>EMBERFALL ×5</b> burned your own board too.",cls:"combo"},
+      {html:"☠ Poison ticks <b>3</b> on the foe: 9 HP left.",cls:"info"},
+      {html:"◉ Score <b>5,120</b> · codex "+S.codex.size+"/720 · 13 slain.",cls:"info"},
+      {html:"↻ <b>TRY AGAIN</b> — chain five, but mind your own board!",cls:"good"},
+    ];
+    S.floaters=[
+      {text:"-12",color:"#fb7185",x:62,y:52,big:true,static:true,id:uid++},
+      {text:"EMBERFALL ×2",color:"#ffd34d",x:34,y:37.5,big:false,static:true,id:uid++},
+      {text:"-3",color:"#fbbf24",x:66,y:22,big:false,static:true,id:uid++},
+    ];
+    return;
+  }
+}
+
+/* ---------- boot ---------- */
+sizeCanvas();
+tickEmbers();
+if(SHOT==="play"||SHOT==="start"||SHOT==="end"||SHOT==="defeat"){
+  setupShot(SHOT);
+  render();
+  if(S.shotEndRewards){
+    /* re-show reward panel that render() hid (phase is "over") */
+    const rp=$("rewardPanel");
+    rp.className="show";
+    rp.innerHTML="<h2>★ BOSS HOARD — DRAFT 1 OF 3 INFUSED FORMS ★</h2><p>"+S.enemy.name+" defeated in 11 turns · codex "+S.codex.size+"/720</p>"
+      +'<div class="rewardRow">'+S.rewards.map(r=>
+        '<button class="reward"><span class="ric2" style="color:'+r.color+'">'+r.icon+"</span>"
+        +"<b>"+r.title+"</b><span>"+r.desc+"</span></button>").join("")+"</div>";
+  }
+}else{
+  newRun(SEED);
+  render();
+}
+</script>
+</body>
+</html>
